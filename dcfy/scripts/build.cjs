@@ -35,6 +35,8 @@ const errs = [];
 const warns = [];
 const EXPLAIN = ['pros', 'cons', 'considerations'];
 const RES_STATUS = ['decided', 'deferred', 'in_progress', 'done', 'blocked'];
+const IMG_DATA = /^data:image\/(png|jpe?g|gif|webp|svg\+xml)[;,]/i;
+const DATA_WARN_BYTES = 300 * 1024;
 const meta = data.meta || (errs.push('meta 없음'), {});
 ['title', 'date', 'taskId'].forEach((k) => { if (!meta[k]) errs.push(`meta.${k} 필요`); });
 if (meta.taskId && !TASK_ID.test(meta.taskId)) errs.push(`meta.taskId 형식 아님(설정 taskIdPattern ${TASK_ID.source})`);
@@ -80,7 +82,49 @@ decs.forEach((d, i) => {
   }
   if (!Array.isArray(d.sources) || !d.sources.length) errs.push(`${at}: sources(원본 경로·링크) 1개 이상 필요`);
   if (d.resolution != null) checkResolution(d.resolution, at);
+  checkMedia(d, at);
+  (d.options || []).forEach((o, j) => checkMedia(o, `${at}: options[${j}]`));
 });
+
+// ---- media[] (2026-11-30 추가, 선택) — 결정 항목·선택지에 표·이미지 ----
+// 표 { type:'table', columns?:[문자열], rows:[[문자열|숫자]], caption? }
+// 이미지 { type:'image', src, alt(필수), caption?, width?(px) }
+//   src: 문서(출력 html) 폴더 기준 상대 경로(하위 폴더 허용, .. 금지) 또는 data:image/(png|jpeg|gif|webp|svg+xml) URI.
+//   http(s)·// 주소·절대 경로·file: 는 외부 요청·단독 실행 위반이라 빌드 실패.
+function checkMedia(o, at) {
+  if (o.media == null) return;
+  if (!Array.isArray(o.media)) { errs.push(`${at}.media는 배열`); return; }
+  o.media.forEach((m, k) => {
+    const mat = `${at}.media[${k}]`;
+    if (!m || typeof m !== 'object') { errs.push(`${mat}: 객체 필요`); return; }
+    if (m.caption != null && typeof m.caption !== 'string') errs.push(`${mat}.caption은 문자열`);
+    if (m.type === 'table') {
+      if (m.columns != null && !(Array.isArray(m.columns) && m.columns.every((c) => typeof c === 'string'))) errs.push(`${mat}.columns는 문자열 배열`);
+      if (!Array.isArray(m.rows) || !m.rows.length) { errs.push(`${mat}.rows(행 배열) 필요`); return; }
+      m.rows.forEach((r, ri) => {
+        if (!Array.isArray(r) || !r.every((c) => c == null || typeof c === 'string' || typeof c === 'number')) errs.push(`${mat}.rows[${ri}]는 문자열·숫자 배열`);
+      });
+    } else if (m.type === 'image') {
+      if (typeof m.alt !== 'string' || !m.alt.trim()) errs.push(`${mat}.alt(대체 텍스트) 필요`);
+      if (m.width != null && !(Number.isFinite(m.width) && m.width > 0)) errs.push(`${mat}.width는 양수(px)`);
+      const src = typeof m.src === 'string' ? m.src.trim() : '';
+      if (!src) { errs.push(`${mat}.src 필요`); return; }
+      if (/^data:/i.test(src)) {
+        if (!IMG_DATA.test(src)) errs.push(`${mat}.src data URI는 image/png·jpeg·gif·webp·svg+xml만`);
+        else if (src.length > DATA_WARN_BYTES) warns.push(`${mat}: data URI ${Math.round(src.length / 1024)}KB — 큰 이미지는 문서 옆 상대 경로 권장`);
+      } else if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith('//') || src.startsWith('/') || src.startsWith('\\')) {
+        errs.push(`${mat}.src는 문서 폴더 기준 상대 경로 또는 data:image URI만(외부 주소·절대 경로 금지): ${src}`);
+      } else if (src.split(/[\\/]/).includes('..')) {
+        errs.push(`${mat}.src에 ..(문서 폴더 밖) 금지: ${src}`);
+      } else {
+        let rel = src.split(/[?#]/)[0];
+        try { rel = decodeURI(rel); } catch (e) { /* 그대로 */ }
+        if (!fs.existsSync(path.join(path.dirname(out), rel))) errs.push(`${mat}.src 파일 없음(출력 html 폴더 기준): ${src}`);
+      }
+      m.src = src;
+    } else errs.push(`${mat}.type은 table|image`);
+  });
+}
 
 // ---- resolution (2026-11-20 추가, 선택) — 사용자가 답한 항목을 읽기 전용 확정 카드로 ----
 // { status, decided_at?, response_doc?, user_answer, instruction?, actions?[{date, what, who?, evidence?}], result?, remaining? }
@@ -179,6 +223,7 @@ console.log(JSON.stringify({
   decisions: decs.length, urgent: decs.filter((d) => d.urgency === 'high').length,
   byProject: decs.reduce((m, d) => ((m[d.project] = (m[d.project] || 0) + 1), m), {}),
   todos: (data.todos || []).length,
+  media: decs.reduce((n, d) => n + (d.media || []).length + (d.options || []).reduce((m, o) => m + (o.media || []).length, 0), 0),
   explainedOptions: decs.reduce((n, d) => n + (d.options || []).filter((o) => EXPLAIN.some((k) => o[k])).length, 0),
   warnings: warns.length,
   resolved: decs.filter((d) => d.resolution).length,

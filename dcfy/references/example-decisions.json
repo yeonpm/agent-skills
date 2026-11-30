@@ -35,6 +35,25 @@
           "recommended": true,
           "considerations": [
             "적용 순서가 틀리면 운영 오류 — 순서는 STATUS 표대로"
+          ],
+          "media": [
+            {
+              "type": "table",
+              "columns": [
+                "항목",
+                "값"
+              ],
+              "rows": [
+                [
+                  "예상 소요",
+                  "10분"
+                ],
+                [
+                  "필요 권한",
+                  "DB 쓰기"
+                ]
+              ]
+            }
           ]
         },
         {
@@ -53,6 +72,41 @@
           "label": "STATUS.md 배포 절차",
           "path": "/absolute/path/to/example-app/STATUS.md"
         }
+      ],
+      "media": [
+        {
+          "type": "table",
+          "caption": "적용 순서와 실패 시 영향(STATUS 배포 절차)",
+          "columns": [
+            "순서",
+            "작업",
+            "실패하면"
+          ],
+          "rows": [
+            [
+              "1",
+              "원격 DB 마이그레이션 적용",
+              "새 화면이 500 오류"
+            ],
+            [
+              "2",
+              "코드 배포(Git 연동)",
+              "기존 화면은 영향 없음"
+            ],
+            [
+              "3",
+              "운영 동작 확인",
+              "—"
+            ]
+          ]
+        },
+        {
+          "type": "image",
+          "src": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20360%2090%22%20width%3D%22360%22%20height%3D%2290%22%3E%3Crect%20width%3D%22360%22%20height%3D%2290%22%20fill%3D%22%23f0f2f5%22/%3E%3Cg%20font-family%3D%22sans-serif%22%20font-size%3D%2213%22%20text-anchor%3D%22middle%22%3E%3Crect%20x%3D%2210%22%20y%3D%2225%22%20width%3D%2290%22%20height%3D%2240%22%20rx%3D%226%22%20fill%3D%22%23e0eaff%22%20stroke%3D%22%232563eb%22/%3E%3Ctext%20x%3D%2255%22%20y%3D%2250%22%3E%EB%A7%88%EC%9D%B4%EA%B7%B8%EB%A0%88%EC%9D%B4%EC%85%98%3C/text%3E%3Crect%20x%3D%22135%22%20y%3D%2225%22%20width%3D%2290%22%20height%3D%2240%22%20rx%3D%226%22%20fill%3D%22%23dcf5e8%22%20stroke%3D%22%230f7b4f%22/%3E%3Ctext%20x%3D%22180%22%20y%3D%2250%22%3E%EC%BD%94%EB%93%9C%20%EB%B0%B0%ED%8F%AC%3C/text%3E%3Crect%20x%3D%22260%22%20y%3D%2225%22%20width%3D%2290%22%20height%3D%2240%22%20rx%3D%226%22%20fill%3D%22%23fff1cc%22%20stroke%3D%22%238a5a00%22/%3E%3Ctext%20x%3D%22305%22%20y%3D%2250%22%3E%EB%8F%99%EC%9E%91%20%ED%99%95%EC%9D%B8%3C/text%3E%3C/g%3E%3Cg%20stroke%3D%22%235b6472%22%20stroke-width%3D%222%22%3E%3Cline%20x1%3D%22100%22%20y1%3D%2245%22%20x2%3D%22133%22%20y2%3D%2245%22/%3E%3Cline%20x1%3D%22225%22%20y1%3D%2245%22%20x2%3D%22258%22%20y2%3D%2245%22/%3E%3C/g%3E%3C/svg%3E",
+          "alt": "마이그레이션 → 코드 배포 → 동작 확인 순서 그림",
+          "caption": "적용 흐름(예시 그림, data URI)",
+          "width": 360
+        }
       ]
     },
     {
@@ -70,11 +124,29 @@
           "recommended": true,
           "pros": [
             "(비서 정리) 짧고 검색이 쉬움"
+          ],
+          "media": [
+            {
+              "type": "image",
+              "src": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20160%2060%22%20width%3D%22160%22%20height%3D%2260%22%3E%3Crect%20width%3D%22160%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%232563eb%22/%3E%3Ctext%20x%3D%2280%22%20y%3D%2238%22%20font-family%3D%22sans-serif%22%20font-size%3D%2220%22%20fill%3D%22%23fff%22%20text-anchor%3D%22middle%22%3E%EC%98%88%EC%8B%9C%EC%95%B1%3C/text%3E%3C/svg%3E",
+              "alt": "(A) 예시앱 로고 시안",
+              "caption": "(A) 예시앱 시안",
+              "width": 160
+            }
           ]
         },
         {
           "key": "b",
-          "label": "(B) Example App"
+          "label": "(B) Example App",
+          "media": [
+            {
+              "type": "image",
+              "src": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20160%2060%22%20width%3D%22160%22%20height%3D%2260%22%3E%3Crect%20width%3D%22160%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%230f7b4f%22/%3E%3Ctext%20x%3D%2280%22%20y%3D%2238%22%20font-family%3D%22sans-serif%22%20font-size%3D%2218%22%20fill%3D%22%23fff%22%20text-anchor%3D%22middle%22%3EExample%20App%3C/text%3E%3C/svg%3E",
+              "alt": "(B) Example App 로고 시안",
+              "caption": "(B) Example App 시안",
+              "width": 160
+            }
+          ]
         }
       ],
       "recommendReason": "한국어 사용자 대상.",

@@ -146,6 +146,24 @@ footer.meta ul{margin:4px 0;padding-left:18px}
 .res-opts{font-size:12px;color:var(--muted);margin-top:8px}
 .res-opts ul{margin:4px 0 0;padding-left:18px}
 @media (max-width:600px){.res-acts li{grid-template-columns:minmax(0,1fr);gap:0}}
+/* 표·이미지(media, 2026-11-30): 표는 가로 스크롤 상자, 이미지는 누르면 확대 */
+.media{display:grid;gap:8px;margin:8px 0}
+.mfig{margin:0;min-width:0}
+.mfig figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+.mtw{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.mtw table{border-collapse:collapse;min-width:100%;font-size:13px;line-height:1.45}
+.mtw th,.mtw td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;min-width:7em;max-width:22em;overflow-wrap:break-word}
+.mtw th{background:var(--surface-2);font-weight:600;white-space:nowrap}
+.mtw tr:last-child td{border-bottom:0}
+.mimg-btn{display:block;max-width:100%;padding:0;border:0;background:none;border-radius:8px;cursor:zoom-in}
+.mimg{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.opt .media{margin:6px 0 2px}
+#zoom{padding:0;border:0;background:transparent;max-width:96vw;max-height:96vh;overflow:visible}
+#zoom::backdrop{background:rgba(0,0,0,.82)}
+#zoom figure{margin:0;display:grid;gap:6px;justify-items:center}
+#zoom img{display:block;max-width:96vw;max-height:84vh;height:auto;border-radius:6px;background:#fff;cursor:zoom-out}
+#zoom figcaption{color:#fff;font-size:13px;text-align:center;max-width:90vw}
+#zoom-close{position:fixed;top:12px;right:12px;background:rgba(0,0,0,.6);color:#fff;border-color:rgba(255,255,255,.4)}
 </style>
 </head>
 <body>
@@ -162,6 +180,7 @@ footer.meta ul{margin:4px 0;padding-left:18px}
   </div>
 </div>
 <div id="toast" role="status"></div>
+<dialog id="zoom" aria-label="이미지 확대"><figure><img id="zoom-img" alt=""><figcaption id="zoom-cap"></figcaption></figure><button type="button" id="zoom-close">닫기</button></dialog>
 <script id="decision-data" type="application/json">__DATA__</script>
 <script>
 (function(){
@@ -220,6 +239,24 @@ function renderTodo(t, n){
   return h + '</div></details>';
 }
 
+// 표·이미지(media, 2026-11-30): 결정 항목·선택지·확정 카드에 표시. 프롬프트에는 들어가지 않는다.
+function mediaItem(m){
+  if (!m || typeof m !== 'object') return '';
+  var cap = m.caption ? '<figcaption>' + txt(m.caption) + '</figcaption>' : '';
+  if (m.type === 'table') {
+    var cols = m.columns || [], rows = m.rows || [];
+    var th = cols.length ? '<thead><tr>' + cols.map(function(c){ return '<th scope="col">' + txt(c) + '</th>'; }).join('') + '</tr></thead>' : '';
+    var tb = '<tbody>' + rows.map(function(r){ return '<tr>' + (r || []).map(function(c){ return '<td>' + txt(c == null ? '' : c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody>';
+    return '<figure class="mfig"><div class="mtw" tabindex="0" role="region" aria-label="' + esc('표' + (m.caption ? ': ' + m.caption : '')) + '"><table>' + th + tb + '</table></div>' + cap + '</figure>';
+  }
+  if (m.type === 'image') {
+    var w = m.width > 0 ? ' style="width:' + Number(m.width) + 'px"' : '';
+    return '<figure class="mfig"><button type="button" class="mimg-btn" data-zoom="1" aria-label="' + esc('이미지 확대: ' + (m.alt || '')) + '"><img class="mimg" src="' + esc(m.src) + '" alt="' + esc(m.alt || '') + '" data-cap="' + esc(m.caption || '') + '"' + w + '></button>' + cap + '</figure>';
+  }
+  return '';
+}
+function mediaHtml(list){ return (list && list.length) ? '<div class="media">' + list.map(mediaItem).join('') + '</div>' : ''; }
+
 function optRow(d, o, inputType){
   var name = 'opt-' + d.id;
   var rec = o.recommended ? ' <span class="badge b-rec">추천</span>' : '';
@@ -234,7 +271,7 @@ function optRow(d, o, inputType){
   });
   if (pc) pc = '<ul class="pcl">' + pc + '</ul>';
   return '<label class="opt"><input type="' + inputType + '" name="' + esc(name) + '" value="' + esc(o.key) + '" data-id="' + esc(d.id) + '" data-kind="choice">' +
-    '<span><span class="opt-label">' + esc(o.label) + rec + '</span>' + (o.desc ? '<div class="opt-desc">' + txt(o.desc) + '</div>' : '') + pc +
+    '<span><span class="opt-label">' + esc(o.label) + rec + '</span>' + (o.desc ? '<div class="opt-desc">' + txt(o.desc) + '</div>' : '') + pc + mediaHtml(o.media) +
     (o.key === CUSTOM ? '<input type="text" class="custom-field" placeholder="직접 입력" data-id="' + esc(d.id) + '" data-kind="custom" aria-label="' + esc(d.id) + ' 직접 입력">' : '') + '</span></label>';
 }
 
@@ -255,6 +292,7 @@ function renderResolved(d){
     (r.decided_at ? '<span class="sub">' + esc(r.decided_at) + '</span>' : '') + '</div>';
   h += '<div class="dec-title">' + esc(d.title) + '</div>';
   if (d.background) h += '<div class="kv chipkv"><span class="chip c-bg">배경</span><span class="kv-t">' + txt(d.background) + '</span></div>';
+  h += mediaHtml(d.media);
   var ans = String(r.user_answer || ''), ai = ans.indexOf('→');
   var picked = ai >= 0 ? ans.slice(ai + 1).trim() : ans.trim();
   if (picked) h += '<div class="res-sec"><span class="k">확정한 답</span><div class="res-answer">' + txt(picked) + '</div></div>';
@@ -273,7 +311,7 @@ function renderResolved(d){
   if (r.status === 'deferred') h += '<div class="res-carry">보류 — 다음 결정 문서로 이월 대상입니다(원본에서 최신 상태를 확인해 다시 올림).</div>';
   if (r.status === 'blocked') h += '<div class="res-carry">차단 — 다음 결정 문서를 만들 때 최신 상태를 확인해 다시 올립니다.</div>';
   if (d.type !== 'text' && (d.options||[]).length) h += '<details class="res-opts"><summary>당시 선택지 ' + d.options.length + '개 보기</summary><ul>' +
-    d.options.map(function(o){ return '<li>' + esc(o.label) + (o.recommended ? ' <span class="badge b-rec">추천</span>' : '') + '</li>'; }).join('') + '</ul></details>';
+    d.options.map(function(o){ return '<li>' + esc(o.label) + (o.recommended ? ' <span class="badge b-rec">추천</span>' : '') + mediaHtml(o.media) + '</li>'; }).join('') + '</ul></details>';
   h += srcList(d.sources);
   return h + '</article>';
 }
@@ -287,6 +325,7 @@ function renderDecision(d){
   if (d.background) h += '<div class="kv chipkv"><span class="chip c-bg">배경</span><span class="kv-t">' + txt(d.background) + '</span></div>';
   if (d.blocks) h += '<div class="kv chipkv"><span class="chip c-bl">막는 것</span><span class="kv-t">' + txt(d.blocks) + '</span></div>';
   if (d.note) h += '<div class="kv chipkv"><span class="chip c-nt">참고</span><span class="kv-t">' + txt(d.note) + '</span></div>';
+  h += mediaHtml(d.media);
   if (d.question) h += '<div class="q">' + txt(d.question) + '</div>';
   if (d.type === 'text') {
     (d.fields||[]).forEach(function(f){
@@ -506,6 +545,23 @@ app.addEventListener('click', function(e){
     var inp = document.querySelector('#d-' + CSS.escape(id) + ' input[data-kind=custom]'); if (inp) inp.focus();
   }
 });
+// 이미지 확대: 선택지(label) 안의 이미지를 눌러도 선택은 바뀌지 않는다.
+var zoom = document.getElementById('zoom');
+app.addEventListener('click', function(e){
+  var b = e.target && e.target.closest ? e.target.closest('[data-zoom]') : null; if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  var im = b.querySelector('img'); if (!im) return;
+  var zi = document.getElementById('zoom-img'); zi.src = im.getAttribute('src'); zi.alt = im.alt;
+  // 작은 이미지도 크게: 화면(가로 92%·세로 84%)에 맞춰 최대 4배까지 확대
+  var nw = im.naturalWidth || im.width, nh = im.naturalHeight || im.height;
+  var sc = (nw && nh) ? Math.min(window.innerWidth * 0.92 / nw, window.innerHeight * 0.84 / nh, 4) : 1;
+  zi.style.width = nw ? Math.round(nw * sc) + 'px' : '';
+  document.getElementById('zoom-cap').textContent = im.getAttribute('data-cap') || im.alt;
+  if (zoom.showModal) { try { zoom.showModal(); } catch(err){ zoom.setAttribute('open', ''); } } else zoom.setAttribute('open', '');
+}, true);
+function closeZoom(){ if (zoom.close) { try { zoom.close(); } catch(err){} } zoom.removeAttribute('open'); }
+zoom.addEventListener('click', closeZoom);
+document.getElementById('zoom-close').addEventListener('click', function(e){ e.stopPropagation(); closeZoom(); });
 app.addEventListener('change', onEdit);
 app.addEventListener('input', onEdit);
 document.getElementById('btn-rec').addEventListener('click', applyRecommended);

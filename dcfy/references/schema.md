@@ -35,12 +35,13 @@
 | `blocks` | 권장 | 이 결정이 막고 있는 작업 |
 | `note` | 아니오 | 참고(원본 확인 필요, 원본에 추천 없음, 가정 구현 여부 등) |
 | `question` | 아니오 | 질문 문장 |
-| `options[]` | single·multi 필수 | `{ key, label, desc?, pros?, cons?, considerations?, recommended? }`. key는 항목 안에서 유일, `__`로 시작 금지. label은 프롬프트에 그대로 들어가므로 선택지 번호·기호를 포함해 명확하게. 설명 필드는 아래 표 |
+| `options[]` | single·multi 필수 | `{ key, label, desc?, pros?, cons?, considerations?, media?, recommended? }`. key는 항목 안에서 유일, `__`로 시작 금지. label은 프롬프트에 그대로 들어가므로 선택지 번호·기호를 포함해 명확하게. 설명 필드는 아래 표 |
 | `recommendReason` | 추천이 있으면 필수 | 추천 이유 한 줄. single은 추천 1개까지 |
 | `allowCustom` | 아니오 | 기본 true — '직접 입력' 선택지 추가 |
 | `allowHold` | 아니오 | 기본 true — '보류' 선택지 추가 |
 | `fields[]` | text 필수 | `{ key, label, hint? }` 문항별 입력칸 |
 | `sources[]` | 예(1개 이상) | `{ label, path?, url? }`. 허브(`hubUrl`)가 설정돼 있고 path가 등록 프로젝트의 docs/·knowledge/·STATUS.md·README.md면 허브 url 자동. 대화 근거는 `{ "label": "현재 비서 대화(날짜) — 저장소 기록 없음" }` |
+| `media[]` | 아니오 | 표·이미지(아래 'media[]'). 참고 다음·질문 앞에 표시, 확정 카드에도 표시 |
 | `resolution` | 아니오 | 사용자가 답한 뒤 채우는 확정 기록(아래). 있으면 읽기 전용 확정 카드가 되고 프롬프트·추천안 일괄·초기화·저장에서 빠진다 |
 
 모든 항목에 메모 칸이 자동으로 붙는다(확정 카드 제외).
@@ -75,6 +76,32 @@ SKILL.md 7단계에서 처리 에이전트가 채운다. 사용자 원문 그대
 - 근거를 줄 끝 괄호로 적는다 예 `(S-2)`, `(§5-3)`, `(STATUS §2)`. 원본에 없는 일반 고려사항은 줄 앞에 `(비서 정리)`를 붙인다. 추정은 `추정`이라고 쓴다.
 - 경고(빌드는 계속): 선택지 2개 이상인 single·multi 결정에서 추천안에 세 필드가 모두 없으면 `build 경고`를 stderr에 출력하고 출력 JSON `warnings`에 개수를 적는다.
 - 프롬프트에는 들어가지 않는다(선택 라벨만).
+
+### media[] — 표·이미지 (선택, 2026-11-30 추가)
+결정 항목(`decisions[].media`)과 선택지(`options[].media`)에 넣는다. 확정 카드에서는 항목 media가 배경 아래에, 선택지 media는 '당시 선택지' 안에 보인다. 프롬프트·클립보드에는 들어가지 않는다.
+
+| type | 키 | 설명 |
+|---|---|---|
+| `table` | `columns?` 문자열 배열, `rows` 행 배열(셀은 문자열·숫자·null), `caption?` | 가로 스크롤 상자로 감싸 390px 폭에서도 페이지가 넘치지 않는다. 셀의 `\n`은 줄바꿈 |
+| `image` | `src`, `alt`(필수), `caption?`, `width?`(px, 화면보다 크면 줄어듦) | 누르면 확대(작은 이미지는 최대 4배). 선택지 안 이미지를 눌러도 선택은 바뀌지 않는다 |
+
+이미지 `src` 규칙(단독 실행·외부 요청 0):
+- **기본: 문서 옆 상대 경로.** 결정 문서(html)와 같은 폴더 아래에 둔다. 예: `2026-11-30-1100-decisions-img/sofa.png`. 허브와 file:// 둘 다 같은 경로로 열린다. build는 출력 html 폴더 기준으로 파일이 있는지 확인한다. 그래서 결정 json은 최종 위치에서 빌드한다.
+- **작은 그림(대략 300KB 미만)은 `data:image/(png|jpeg|gif|webp|svg+xml)` URI도 된다.** 문서 하나만 옮겨도 깨지지 않는다. 300KB를 넘으면 build가 경고한다.
+- 다음은 빌드 실패다.
+  - `http(s)://`·`//` 주소(외부 요청)
+  - `/`로 시작하는 절대 경로, `file:` 등 다른 scheme
+  - `..`(문서 폴더 밖)
+  - 존재하지 않는 파일
+  - `alt` 없음
+- 이미지 파일은 html·json·png와 함께 커밋한다(5단계).
+
+```json
+"media": [
+  { "type": "table", "caption": "밀도별 비용", "columns": ["안", "버퍼", "비고"], "rows": [["1배", "1x", "현재"], ["1.5배", "2.25x", "추천"]] },
+  { "type": "image", "src": "2026-11-30-1100-decisions-img/compare.png", "alt": "밀도별 같은 오브젝트 비교", "caption": "왼쪽부터 1배·1.5배·2배", "width": 480 }
+]
+```
 
 ## todos[]
 `{ project, title, detail?, url?, path? }` — 문서 상단 "사용자 할 일"에만 표시, 프롬프트에는 들어가지 않는다.
