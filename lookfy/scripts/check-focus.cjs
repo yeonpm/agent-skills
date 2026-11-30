@@ -2,7 +2,7 @@
 // lookfy 시안 문서 검사: details를 모두 펼친 뒤 시안 영역(.fp-stage) 안의
 //   - 글자 넘침(HTML 요소 scroll>client, SVG text가 viewBox 밖)
 //   - 잘림(stage 자체 scroll>client, 요소 오른쪽·아래가 stage 밖으로 나가 overflow:hidden에 가려짐)
-//   - 글자 겹침(HTML 텍스트 줄 사각형끼리 작은 쪽 높이의 45% 넘게 겹침. 예: line-height:0 상속, 2026-11-30)
+//   - 글자 겹침(HTML 텍스트 줄 사각형끼리 작은 쪽 높이의 27% 넘게 겹침. 예: line-height:0 상속, 2026-11-30)
 //   - 안쪽 클립 상자(overflow hidden·clip) 가로·세로 잘림, 말줄임 포함. auto·scroll 스크롤 상자는 제외
 // 을 항상 세고,
 // 포인트 버튼(.fp-btn)이 있으면 1280·390 폭에서 모두 눌러 강조 표시·위치·Esc 해제·재클릭·키보드(Enter)를 확인한다.
@@ -50,7 +50,7 @@ const state = (page, id) => page.evaluate((id) => {
       const btns = [...document.querySelectorAll('.fp-btn[data-target]')].map((b) => b.dataset.target);
       const areas = [...document.querySelectorAll('.fp-area[data-focus]')].map((a) => a.dataset.focus);
       const overflow = [], clipped = [], overlap = [];
-      const OVERLAP_RATIO = 0.45; // 겹친 높이 / 두 줄 사각형 중 작은 높이(브라우저 안에서 평가되므로 여기 둔다)
+      const OVERLAP_RATIO = 0.27; // 겹친 높이 / 두 줄 사각형 중 작은 높이(브라우저 안에서 평가되므로 여기 둔다). QA 실측(16px 한글): lh0.85 24% 통과, lh0.8 29% 실패
       document.querySelectorAll('details').forEach((d) => { d.open = true; });
       const label = (st) => { const c = st.closest('[data-mp-id],[id]'); return c ? (c.dataset.mpId || c.id) : '?'; };
       const shown = (el) => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false; } return true; };
@@ -62,7 +62,17 @@ const state = (page, id) => page.evaluate((id) => {
           const ecs = getComputedStyle(el), clipX = /hidden|clip/.test(ecs.overflowX), clipY = /hidden|clip/.test(ecs.overflowY);
           // auto·scroll은 사용자가 스크롤할 수 있으므로 잘림이 아니다(넓은 표 상자 허용). hidden·clip만 센다. 말줄임(text-overflow:ellipsis)도 여기서 실패한다(목업 말줄임 금지).
           if (clipX && el.scrollWidth > el.clientWidth + 1) overflow.push('html:' + (el.textContent || '').trim().slice(0, 30));
-          if (clipY && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1) overflow.push(`html-v:${el.scrollHeight}/${el.clientHeight} ` + (el.textContent || '').trim().slice(0, 30));
+          // 세로는 글자 줄이 상자 밖으로 나갈 때만 잘림(이미지 크롭 허용). 줄 수 제한(line-clamp)은 숨은 줄이 밖에 있으므로 실패
+          if (clipY && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1) {
+            const er = el.getBoundingClientRect(), tw2 = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            let out = false;
+            for (let n = tw2.nextNode(); n && !out; n = tw2.nextNode()) {
+              if (!n.textContent.trim() || (n.parentElement && n.parentElement.closest('svg'))) continue;
+              const rg = document.createRange(); rg.selectNodeContents(n);
+              for (const q of rg.getClientRects()) if (q.height > 1 && (q.bottom > er.bottom + 1 || q.top < er.top - 1)) { out = true; break; }
+            }
+            if (out) overflow.push(`html-v:${el.scrollHeight}/${el.clientHeight} ` + (el.textContent || '').trim().slice(0, 30));
+          }
           let inner = false; // stage 안쪽에 자체 스크롤·클립 상자가 있으면 그 상자의 넘침은 위 textOverflow가 맡는다(가로 캐러셀 등 의도된 스크롤 오탐 방지)
           for (let e = el.parentElement; e && e !== st; e = e.parentElement) if (getComputedStyle(e).overflowX !== 'visible') { inner = true; break; }
           const r = el.getBoundingClientRect();
@@ -74,11 +84,13 @@ const state = (page, id) => page.evaluate((id) => {
         for (let n = tw.nextNode(); n; n = tw.nextNode()) {
           if (!n.textContent.trim() || !n.parentElement || n.parentElement.closest('svg') || !shown(n.parentElement)) continue;
           const rg = document.createRange(); rg.selectNodeContents(n);
-          for (const q of rg.getClientRects()) if (q.width > 1 && q.height > 1) rects.push({ q, t: n.textContent.trim().slice(0, 16) });
+          for (const q of rg.getClientRects()) if (q.width > 1 && q.height > 1) rects.push({ n, q, t: n.textContent.trim().slice(0, 16) });
         }
         let cnt = 0;
         for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
           const a = rects[i].q, b = rects[j].q;
+          // 같은 노드가 같은 자리에 두 번 보고되는 경우(말줄임 등)는 한 번만 센다
+          if (rects[i].n === rects[j].n && Math.abs(a.left - b.left) < 0.5 && Math.abs(a.top - b.top) < 0.5 && Math.abs(a.right - b.right) < 0.5 && Math.abs(a.bottom - b.bottom) < 0.5) continue;
           const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
           // 글자 상자가 줄 높이보다 큰 정상 디자인(line-height:1 제목 등 약 16%)은 통과, 줄이 포개진 경우(line-height:0 약 100%)만 실패
           const ratio = oy / Math.min(a.height, b.height);
