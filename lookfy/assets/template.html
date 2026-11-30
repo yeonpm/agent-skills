@@ -25,7 +25,10 @@ a{color:var(--acc)}
 .badge.dir{white-space:normal;line-height:1.35;color:var(--sub)}
 @media (prefers-color-scheme:dark){.badge.u{background:#3a2f12;color:#ffd77a}.badge.p{background:#1c2a4a;color:#a9c3ff}}
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--th);white-space:nowrap}tr:last-child td{border-bottom:0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--th)}tr:last-child td{border-bottom:0}
+/* 문서 비교표(.tw 안)만 가로 최소폭·한 줄 머리글. 목업(.fp-stage) 안 표는 칸 안에 맞춘다(2026-11-30 표 잘림) */
+.tw table{min-width:620px}.tw th{white-space:nowrap}
+.fp-stage table{min-width:0;max-width:100%;table-layout:fixed}.fp-stage th,.fp-stage td{white-space:normal;overflow-wrap:anywhere}
 .grid{display:grid;gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:start;scroll-margin-top:12px}
 .grid.many{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}

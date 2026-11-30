@@ -58,11 +58,13 @@ node ~/.claude/skills/lookfy/scripts/build.cjs <저장소>/docs/design/YYYY-MM-D
 S=~/.claude/skills
 node $S/lookfy/scripts/check-count.cjs <문서.html> <N>                 # 시안 카드 수 = N, 번호 고유
 node $S/htmlfy/scripts/verify.cjs <문서.html> [<같은폴더>/<slug>.png]    # 1280·390 콘솔 0·외부 요청 0·가로 넘침 0 + 휴대폰 스크린샷
-node $S/lookfy/scripts/check-focus.cjs <문서.html>                      # 목업 안 글자 넘침 0, 포인트 버튼이 있으면 강조·Esc·재클릭·Enter
+node $S/lookfy/scripts/check-focus.cjs <문서.html>                      # details 전부 펼친 1280·390에서 목업 안 글자 넘침 0·잘림 0·글자 겹침 0, 포인트 버튼이 있으면 강조·Esc·재클릭·Enter
 node $S/lookfy/scripts/test-mockup-picker.cjs <허브 URL 또는 문서.html>  # 선택·입력 후 600ms 지나도 클립보드 불변(자동 복사 없음), '복사' 클릭 시 프롬프트=클립보드, 단일/복수, 해제, 여러 줄, 전체 의견, 새로고침 유지, 패널 가림 없음(1280·390), 접기, 초기화, execCommand 폴백
 ```
 - 클립보드 테스트는 보안 컨텍스트가 필요하다. 허브 URL이 있으면 그것을, 없으면 파일 경로를 주면 임시 로컬 http 서버(127.0.0.1, 빈 포트 자동)로 서빙하고 끝나면 닫는다.
 - 스크린샷을 눈으로 확인한다(하단 패널이 카드 버튼·입력을 가리지 않는지, 겹침·잘림·대비, 다크모드).
+- check-focus의 잘림(`clipped`)은 stage 자체 넘침과 stage 밖으로 나가 가려진 요소, 겹침(`textOverlap`)은 HTML 글자 줄 사각형끼리 2px 넘게 겹친 곳이다(2026-11-30 camory 시안: `.fp-stage` line-height:0 상속으로 설명 글 겹침, 전역 표 min-width로 목업 표 잘림). 0이 아니면 목업을 고친다.
+- HTML 목업은 `.fp-stage`의 줄 높이 1.5를 받는다. 목업 안 표는 템플릿이 칸 폭에 맞추므로(`table-layout:fixed`, 머리글 줄바꿈) 고정 최소폭을 주지 않는다. 가로로 넓은 표가 꼭 필요하면 목업 안에 `overflow-x:auto` 상자로 감싼다.
 - 이미지에 구워진 글자(png 렌더 시안)는 검사가 볼 수 없으므로 렌더 단계에서 넘침을 검사한다.
 
 ## 5. 커밋·띄우기·보고

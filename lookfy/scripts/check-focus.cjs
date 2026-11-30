@@ -1,5 +1,9 @@
 #!/usr/bin/env node
-// lookfy 시안 문서 검사: 시안 영역(.fp-stage) 안 글자 넘침(HTML 요소 scroll>client, SVG text가 viewBox 밖)을 항상 세고,
+// lookfy 시안 문서 검사: details를 모두 펼친 뒤 시안 영역(.fp-stage) 안의
+//   - 글자 넘침(HTML 요소 scroll>client, SVG text가 viewBox 밖)
+//   - 잘림(stage 자체 scroll>client, 요소 오른쪽·아래가 stage 밖으로 나가 overflow:hidden에 가려짐)
+//   - 글자 겹침(HTML 텍스트 줄 사각형끼리 2px 넘게 겹침. 예: line-height:0 상속, 2026-11-30)
+// 을 항상 세고,
 // 포인트 버튼(.fp-btn)이 있으면 1280·390 폭에서 모두 눌러 강조 표시·위치·Esc 해제·재클릭·키보드(Enter)를 확인한다.
 // 버튼이 있으면 휴대폰 폭 강조 스크린샷 1장 저장. 버튼이 없으면 넘침 검사만 한다(포인트 버튼은 필요한 경우에만, 2026-11-25).
 // 사용: node check-focus.cjs <문서.html> [강조스크린샷.png]
@@ -44,12 +48,36 @@ const state = (page, id) => page.evaluate((id) => {
     const meta = await page.evaluate(() => {
       const btns = [...document.querySelectorAll('.fp-btn[data-target]')].map((b) => b.dataset.target);
       const areas = [...document.querySelectorAll('.fp-area[data-focus]')].map((a) => a.dataset.focus);
-      const overflow = [];
+      const overflow = [], clipped = [], overlap = [];
+      document.querySelectorAll('details').forEach((d) => { d.open = true; });
+      const label = (st) => { const c = st.closest('[data-mp-id],[id]'); return c ? (c.dataset.mpId || c.id) : '?'; };
+      const shown = (el) => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false; } return true; };
       document.querySelectorAll('.fp-stage').forEach((st) => {
+        const id = label(st), sr = st.getBoundingClientRect();
+        if (st.scrollWidth > st.clientWidth + 1 || st.scrollHeight > st.clientHeight + 1) clipped.push(`${id}:stage sw${st.scrollWidth}/cw${st.clientWidth} sh${st.scrollHeight}/ch${st.clientHeight}`);
         st.querySelectorAll('*').forEach((el) => {
           if (el.closest('svg') || el.classList.contains('fp-area')) return;
           if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible') overflow.push('html:' + (el.textContent || '').trim().slice(0, 30));
+          let inner = false; // stage 안쪽에 자체 스크롤·클립 상자가 있으면 그 상자의 넘침은 위 textOverflow가 맡는다(가로 캐러셀 등 의도된 스크롤 오탐 방지)
+          for (let e = el.parentElement; e && e !== st; e = e.parentElement) if (getComputedStyle(e).overflowX !== 'visible') { inner = true; break; }
+          const r = el.getBoundingClientRect();
+          if (!inner && r.width > 0 && r.height > 0 && shown(el) && (r.right > sr.right + 1 || r.bottom > sr.bottom + 1 || r.left < sr.left - 1))
+            clipped.push(`${id}:${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''} ${Math.round(r.left - sr.left)}..${Math.round(r.right - sr.left)}/${Math.round(sr.width)} "${(el.textContent || '').trim().slice(0, 20)}"`);
         });
+        const rects = [];
+        const tw = document.createTreeWalker(st, NodeFilter.SHOW_TEXT);
+        for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+          if (!n.textContent.trim() || !n.parentElement || n.parentElement.closest('svg') || !shown(n.parentElement)) continue;
+          const rg = document.createRange(); rg.selectNodeContents(n);
+          for (const q of rg.getClientRects()) if (q.width > 1 && q.height > 1) rects.push({ q, t: n.textContent.trim().slice(0, 16) });
+        }
+        let cnt = 0;
+        for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+          const a = rects[i].q, b = rects[j].q;
+          const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (ox > 2 && oy > 2) { cnt++; if (cnt <= 3) overlap.push(`${id}: "${rects[i].t}" × "${rects[j].t}" ${Math.round(oy)}px`); }
+        }
+        if (cnt > 3) overlap.push(`${id}: …총 ${cnt}쌍`);
         st.querySelectorAll('svg').forEach((svg) => {
           const vb = svg.viewBox.baseVal;
           if (!vb || !vb.width) return;
@@ -59,7 +87,8 @@ const state = (page, id) => page.evaluate((id) => {
           });
         });
       });
-      return { btns, areas, missingArea: btns.filter((b) => !areas.includes(b)), orphanArea: areas.filter((a) => !btns.includes(a)), overflow };
+      const cap = (a) => (a.length > 20 ? a.slice(0, 20).concat(`…총 ${a.length}개`) : a); // 출력 길이 제한
+      return { btns, areas, missingArea: btns.filter((b) => !areas.includes(b)), orphanArea: areas.filter((a) => !btns.includes(a)), overflow: cap(overflow), clipped: cap(clipped), overlap: cap(overlap) };
     });
     const fails = [];
     for (const id of meta.btns) {
@@ -84,11 +113,11 @@ const state = (page, id) => page.evaluate((id) => {
       if (vp.name === 'mobile') await page.screenshot({ path: shot });
       await page.keyboard.press('Escape');
     }
-    results.push({ viewport: vp.name, buttons: meta.btns.length, areas: meta.areas.length, missingArea: meta.missingArea, orphanArea: meta.orphanArea, textOverflow: meta.overflow, consoleErrors: errors, fails });
+    results.push({ viewport: vp.name, buttons: meta.btns.length, areas: meta.areas.length, missingArea: meta.missingArea, orphanArea: meta.orphanArea, textOverflow: meta.overflow, clipped: meta.clipped, textOverlap: meta.overlap, consoleErrors: errors, fails });
     await page.close();
   }
   await browser.close();
-  const ok = results.every((r) => !r.missingArea.length && !r.orphanArea.length && !r.textOverflow.length && !r.consoleErrors.length && !r.fails.length);
+  const ok = results.every((r) => !r.missingArea.length && !r.orphanArea.length && !r.textOverflow.length && !r.clipped.length && !r.textOverlap.length && !r.consoleErrors.length && !r.fails.length);
   console.log(JSON.stringify({ ok, screenshot: results.some((r) => r.buttons) ? shot : null, results }, null, 2));
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(2); });

@@ -4,7 +4,7 @@
 <meta name="mp-title" content="[예시] 메모 앱 &quot;새 메모&quot; 버튼 시안 5개">
 <meta name="mp-date" content="2026-11-25">
 <meta name="mp-task" content="OPS-AGENCY-MOCKUP_DOC_RULE-0001">
-<meta name="mp-path" content="/Users/you/.claude/skills/lookfy/examples/example-5.html">
+<meta name="mp-path" content="/Users/hs770616/yeonpm/agent-skills/agent-skills/lookfy/examples/example-5.html">
 <meta name="lookfy-count" content="5">
 <style>
 :root{--bg:#f6f7f9;--fg:#1d2433;--sub:#5b6475;--card:#fff;--line:#d9dde4;--acc:#2f6fed;--rec:#0a7d3e;--recbg:#e3f5ea;--th:#f1f3f6;--m-bg:#ffffff;--m-bar:#f1f3f6;--m-item:#f4f5f7;--m-fg:#1d2433;--m-sub:#7a8292;--m-acc:#2f6fed;--m-onacc:#fff}
@@ -19,8 +19,9 @@
    좌표는 stage 기준 % (이미지 크기가 바뀌어도 위치 유지). 색은 아래 토큰을 문서 :root에서 덮어써도 된다. */
 :root{--fp-ring:#ff9f0a;--fp-dim:rgba(0,0,0,.55);--fp-badge-fg:#111}
 @media (prefers-color-scheme:dark){:root{--fp-ring:#ffb340;--fp-dim:rgba(0,0,0,.68)}}
-.fp-stage{position:relative;overflow:hidden;line-height:0}
-.fp-stage>img,.fp-stage>svg{display:block;width:100%;height:auto}
+.fp-stage{position:relative;overflow:hidden;line-height:1.5}
+/* 이미지 아래 틈은 line-height:0 대신 미디어를 block으로 만들어 없앤다(line-height:0은 HTML 목업 글자를 한 줄에 겹치게 함, 2026-11-30) */
+.fp-stage>img,.fp-stage>svg,.fp-stage>video{display:block;width:100%;height:auto}
 .fp-area{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);border-radius:var(--r,8px);pointer-events:none;opacity:0;transition:opacity .18s,box-shadow .18s}
 .fp-stage.fp-on .fp-area.fp-active{opacity:1;outline:3px solid var(--fp-ring);outline-offset:0;box-shadow:0 0 0 9999px var(--fp-dim)}
 .fp-area.fp-active::after{content:attr(data-no);position:absolute;top:0;left:0;transform:translate(var(--bx,4px),var(--by,4px));min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--fp-ring);color:var(--fp-badge-fg);font:700 14px/26px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -87,7 +88,10 @@ a{color:var(--acc)}
 .badge.dir{white-space:normal;line-height:1.35;color:var(--sub)}
 @media (prefers-color-scheme:dark){.badge.u{background:#3a2f12;color:#ffd77a}.badge.p{background:#1c2a4a;color:#a9c3ff}}
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--th);white-space:nowrap}tr:last-child td{border-bottom:0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--th)}tr:last-child td{border-bottom:0}
+/* 문서 비교표(.tw 안)만 가로 최소폭·한 줄 머리글. 목업(.fp-stage) 안 표는 칸 안에 맞춘다(2026-11-30 표 잘림) */
+.tw table{min-width:620px}.tw th{white-space:nowrap}
+.fp-stage table{min-width:0;max-width:100%;table-layout:fixed}.fp-stage th,.fp-stage td{white-space:normal;overflow-wrap:anywhere}
 .grid{display:grid;gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:start;scroll-margin-top:12px}
 .grid.many{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
@@ -186,7 +190,7 @@ code{overflow-wrap:anywhere;font-size:13px}
 <div class="mp-slot"></div></div></article>
 </div>
 <h2 id="opinion">4. 전체 의견</h2><div class="mp-overall" style="margin-top:0"></div>
-<footer>작성 2026-11-25 · 작업 ID OPS-AGENCY-MOCKUP_DOC_RULE-0001 · 원본 <code>/Users/you/.claude/skills/lookfy/examples/example-5.html</code> · lookfy로 생성(시안 5개)</footer>
+<footer>작성 2026-11-25 · 작업 ID OPS-AGENCY-MOCKUP_DOC_RULE-0001 · 원본 <code>/Users/hs770616/yeonpm/agent-skills/agent-skills/lookfy/examples/example-5.html</code> · lookfy로 생성(시안 5개)</footer>
 </main>
 <script>
 /* ---- lookfy assets/focus-points.js ---- */
