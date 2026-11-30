@@ -114,12 +114,21 @@ function checkMedia(o, at) {
         else if (src.length > DATA_WARN_BYTES) warns.push(`${mat}: data URI ${Math.round(src.length / 1024)}KB — 큰 이미지는 문서 옆 상대 경로 권장`);
       } else if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith('//') || src.startsWith('/') || src.startsWith('\\')) {
         errs.push(`${mat}.src는 문서 폴더 기준 상대 경로 또는 data:image URI만(외부 주소·절대 경로 금지): ${src}`);
-      } else if (src.split(/[\\/]/).includes('..')) {
-        errs.push(`${mat}.src에 ..(문서 폴더 밖) 금지: ${src}`);
       } else {
+        // 디코드한 뒤 경로를 해석해 문서(출력 html) 폴더 안인지 확인한다 — %2e%2e·%2f·역슬래시 우회 차단
+        const dir = path.resolve(path.dirname(out));
         let rel = src.split(/[?#]/)[0];
-        try { rel = decodeURI(rel); } catch (e) { /* 그대로 */ }
-        if (!fs.existsSync(path.join(path.dirname(out), rel))) errs.push(`${mat}.src 파일 없음(출력 html 폴더 기준): ${src}`);
+        let dec = null;
+        try { dec = decodeURIComponent(rel); } catch (e) { errs.push(`${mat}.src의 % 인코딩이 잘못됨: ${src}`); }
+        if (dec != null) {
+          dec = dec.replace(/\\/g, '/');
+          const abs = path.resolve(dir, dec);
+          if (/^[a-z][a-z0-9+.-]*:/i.test(dec) || dec.startsWith('/') || (abs !== dir && !abs.startsWith(dir + path.sep))) {
+            errs.push(`${mat}.src는 문서 폴더 안이어야 함(.. ·절대 경로·인코딩 우회 금지): ${src}`);
+          } else if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+            errs.push(`${mat}.src 파일 없음(출력 html 폴더 기준): ${src}`);
+          }
+        }
       }
       m.src = src;
     } else errs.push(`${mat}.type은 table|image`);

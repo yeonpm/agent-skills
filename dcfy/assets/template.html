@@ -158,6 +158,9 @@ footer.meta ul{margin:4px 0;padding-left:18px}
 .mimg-btn{display:block;max-width:100%;padding:0;border:0;background:none;border-radius:8px;cursor:zoom-in}
 .mimg{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .opt .media{margin:6px 0 2px}
+.opt.opt-m{display:block;cursor:default}
+.opt-main{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;cursor:pointer}
+.opt-m .opt-media{padding-left:21px}
 #zoom{padding:0;border:0;background:transparent;max-width:96vw;max-height:96vh;overflow:visible}
 #zoom::backdrop{background:rgba(0,0,0,.82)}
 #zoom figure{margin:0;display:grid;gap:6px;justify-items:center}
@@ -180,7 +183,7 @@ footer.meta ul{margin:4px 0;padding-left:18px}
   </div>
 </div>
 <div id="toast" role="status"></div>
-<dialog id="zoom" aria-label="이미지 확대"><figure><img id="zoom-img" alt=""><figcaption id="zoom-cap"></figcaption></figure><button type="button" id="zoom-close">닫기</button></dialog>
+<dialog id="zoom" aria-label="이미지 확대"><figure id="zoom-fig"><figcaption id="zoom-cap"></figcaption></figure><button type="button" id="zoom-close">닫기</button></dialog>
 <script id="decision-data" type="application/json">__DATA__</script>
 <script>
 (function(){
@@ -270,9 +273,13 @@ function optRow(d, o, inputType){
     });
   });
   if (pc) pc = '<ul class="pcl">' + pc + '</ul>';
-  return '<label class="opt"><input type="' + inputType + '" name="' + esc(name) + '" value="' + esc(o.key) + '" data-id="' + esc(d.id) + '" data-kind="choice">' +
-    '<span><span class="opt-label">' + esc(o.label) + rec + '</span>' + (o.desc ? '<div class="opt-desc">' + txt(o.desc) + '</div>' : '') + pc + mediaHtml(o.media) +
-    (o.key === CUSTOM ? '<input type="text" class="custom-field" placeholder="직접 입력" data-id="' + esc(d.id) + '" data-kind="custom" aria-label="' + esc(d.id) + ' 직접 입력">' : '') + '</span></label>';
+  var inner = '<input type="' + inputType + '" name="' + esc(name) + '" value="' + esc(o.key) + '" data-id="' + esc(d.id) + '" data-kind="choice">' +
+    '<span><span class="opt-label">' + esc(o.label) + rec + '</span>' + (o.desc ? '<div class="opt-desc">' + txt(o.desc) + '</div>' : '') + pc +
+    (o.key === CUSTOM ? '<input type="text" class="custom-field" placeholder="직접 입력" data-id="' + esc(d.id) + '" data-kind="custom" aria-label="' + esc(d.id) + ' 직접 입력">' : '') + '</span>';
+  // 표·이미지가 있는 선택지: 확대 버튼이 label 안에 들어가지 않게 label 밖(같은 카드 안)에 둔다(label 안 interactive 요소 금지).
+  var media = mediaHtml(o.media);
+  if (media) return '<div class="opt opt-m"><label class="opt-main">' + inner + '</label><div class="opt-media">' + media + '</div></div>';
+  return '<label class="opt">' + inner + '</label>';
 }
 
 // 확정 카드(2026-11-20): resolution이 있는 항목은 입력 없이 읽기 전용으로 보이고 프롬프트·추천 일괄·초기화·저장에서 빠진다.
@@ -545,13 +552,16 @@ app.addEventListener('click', function(e){
     var inp = document.querySelector('#d-' + CSS.escape(id) + ' input[data-kind=custom]'); if (inp) inp.focus();
   }
 });
-// 이미지 확대: 선택지(label) 안의 이미지를 눌러도 선택은 바뀌지 않는다.
+// 이미지 확대: 확대 버튼은 선택지 label 밖에 있어 눌러도 선택은 바뀌지 않는다.
 var zoom = document.getElementById('zoom');
 app.addEventListener('click', function(e){
   var b = e.target && e.target.closest ? e.target.closest('[data-zoom]') : null; if (!b) return;
   e.preventDefault(); e.stopPropagation();
   var im = b.querySelector('img'); if (!im) return;
-  var zi = document.getElementById('zoom-img'); zi.src = im.getAttribute('src'); zi.alt = im.alt;
+  // 확대용 img는 열 때만 만든다(닫힌 상태에 src 없는 img가 남지 않게).
+  var zi = document.createElement('img'); zi.id = 'zoom-img'; zi.src = im.getAttribute('src'); zi.alt = im.alt;
+  var fig = document.getElementById('zoom-fig'), oldImg = document.getElementById('zoom-img'); if (oldImg) oldImg.remove();
+  fig.insertBefore(zi, fig.firstChild);
   // 작은 이미지도 크게: 화면(가로 92%·세로 84%)에 맞춰 최대 4배까지 확대
   var nw = im.naturalWidth || im.width, nh = im.naturalHeight || im.height;
   var sc = (nw && nh) ? Math.min(window.innerWidth * 0.92 / nw, window.innerHeight * 0.84 / nh, 4) : 1;
@@ -559,8 +569,9 @@ app.addEventListener('click', function(e){
   document.getElementById('zoom-cap').textContent = im.getAttribute('data-cap') || im.alt;
   if (zoom.showModal) { try { zoom.showModal(); } catch(err){ zoom.setAttribute('open', ''); } } else zoom.setAttribute('open', '');
 }, true);
-function closeZoom(){ if (zoom.close) { try { zoom.close(); } catch(err){} } zoom.removeAttribute('open'); }
+function closeZoom(){ if (zoom.close) { try { zoom.close(); } catch(err){} } zoom.removeAttribute('open'); var zi = document.getElementById('zoom-img'); if (zi) zi.remove(); }
 zoom.addEventListener('click', closeZoom);
+zoom.addEventListener('close', function(){ var zi = document.getElementById('zoom-img'); if (zi) zi.remove(); }); // Esc로 닫을 때
 document.getElementById('zoom-close').addEventListener('click', function(e){ e.stopPropagation(); closeZoom(); });
 app.addEventListener('change', onEdit);
 app.addEventListener('input', onEdit);

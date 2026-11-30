@@ -117,6 +117,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.evaluate(() => { const k = window.__decisionDoc.storageKey; ['auto-copy', 'autocopy', 'auto', 'autoCopy'].forEach((x) => { try { localStorage.setItem(k + ':' + x, '1'); localStorage.setItem(k + ':' + x, 'on'); } catch {} }); });
   await page.reload({ waitUntil: 'load' });
 
+  // 열린 항목(선택지 라디오)이 없는 문서(전부 확정 등)는 선택·복사 시나리오를 건너뛴다(시간 초과 방지, 2026-11-30).
+  const openRadios = await page.locator('.dec:not([data-resolved]) input[type=radio][data-kind=choice]').count();
+  if (!openRadios) {
+    const openN = await page.locator('.dec:not([data-resolved])').count();
+    results.push({ step: 'interactive-skipped', ok: true, reason: openN ? '열린 항목에 single 선택지 없음' : '열린 항목 0(전부 확정)', openDecisions: openN });
+    await page.evaluate(() => { try { localStorage.clear(); } catch {} });
+    await ctx.close();
+    await browser.close();
+    if (server) server.close();
+    const ok0 = results.every((r) => r.ok) && errors.length === 0;
+    console.log(JSON.stringify({ ok: ok0, url, server: server ? 'temporary 127.0.0.1 (closed)' : 'given', results, consoleErrors: errors }, null, 2));
+    process.exit(ok0 ? 0 : 1);
+  }
+
   // 접힌 채로 선택해도 프롬프트 갱신(① 이후 check가 '복사' 클릭으로 검증). 이어서 펼치기 → 프롬프트 표시·키보드 토글.
   // ① 첫 single 결정의 첫 선택지(라벨 클릭 = 실제 사용자 동작)
   const radio = page.locator('.dec input[type=radio][data-kind=choice]').first();
