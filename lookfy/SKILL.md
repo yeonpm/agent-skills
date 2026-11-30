@@ -63,7 +63,7 @@ node $S/lookfy/scripts/test-mockup-picker.cjs <허브 URL 또는 문서.html>  #
 ```
 - 클립보드 테스트는 보안 컨텍스트가 필요하다. 허브 URL이 있으면 그것을, 없으면 파일 경로를 주면 임시 로컬 http 서버(127.0.0.1, 빈 포트 자동)로 서빙하고 끝나면 닫는다.
 - 스크린샷을 눈으로 확인한다(하단 패널이 카드 버튼·입력을 가리지 않는지, 겹침·잘림·대비, 다크모드).
-- check-focus의 잘림(`clipped`)은 stage 자체 넘침과 stage 밖으로 나가 가려진 요소, 넘침(`textOverflow`)은 안쪽 overflow hidden·clip 상자의 가로 잘림과, 글자 줄이 상자 밖으로 나간 세로 잘림이다(auto·scroll 스크롤 상자는 제외, **이미지 크롭은 허용**: 글자 없는 사진을 높이 고정 상자로 자르는 것은 잘림이 아니다). 겹침(`textOverlap`)은 HTML 글자 줄 사각형끼리 작은 쪽 높이의 27% 넘게 겹친 곳이다(16px 한글 기준 줄 높이 약 0.8 이하에서 획이 겹침)(2026-11-30 camory 시안: `.fp-stage` line-height:0 상속으로 설명 글 겹침, 전역 표 min-width로 목업 표 잘림). 0이 아니면 목업을 고친다.
+- check-focus의 잘림(`clipped`)은 stage 자체 넘침과 stage 밖으로 나가 가려진 요소, 넘침(`textOverflow`)은 안쪽 overflow hidden·clip 상자에서 글자 줄이 가로·세로로 상자 밖에 나간 잘림과, 말줄임(`ellipsis:`)·줄 수 제한(`line-clamp:`)으로 글자가 숨은 경우다(auto·scroll 스크롤 상자는 제외, **이미지 크롭은 허용**: 글자 없는 사진을 가로·세로 크기가 고정된 상자로 자르는 것은 잘림이 아니다). 겹침(`textOverlap`)은 HTML 글자 줄 사각형끼리 작은 쪽 높이의 27% 넘게 겹친 곳이다(16px 한글 기준 줄 높이 약 0.8 이하에서 획이 겹침)(2026-11-30 camory 시안: `.fp-stage` line-height:0 상속으로 설명 글 겹침, 전역 표 min-width로 목업 표 잘림). 0이 아니면 목업을 고친다.
 - **목업에서 의도적 말줄임(`text-overflow:ellipsis`, 줄 수 제한) 금지**: 시안은 전체 텍스트를 보여 줘야 길이 문제를 판단할 수 있다. 검사도 말줄임을 잘림으로 실패시킨다.
 - HTML 목업은 `.fp-stage`의 줄 높이 1.5를 받는다. 목업 안 표는 템플릿이 칸 폭에 맞추므로(`table-layout:fixed`, 머리글 줄바꿈) 고정 최소폭을 주지 않는다. 가로로 넓은 표가 꼭 필요하면 목업 안에 `overflow-x:auto` 상자로 감싼다.
 - 이미지에 구워진 글자(png 렌더 시안)는 검사가 볼 수 없으므로 렌더 단계에서 넘침을 검사한다.

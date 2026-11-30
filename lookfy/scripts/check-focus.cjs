@@ -3,7 +3,8 @@
 //   - 글자 넘침(HTML 요소 scroll>client, SVG text가 viewBox 밖)
 //   - 잘림(stage 자체 scroll>client, 요소 오른쪽·아래가 stage 밖으로 나가 overflow:hidden에 가려짐)
 //   - 글자 겹침(HTML 텍스트 줄 사각형끼리 작은 쪽 높이의 27% 넘게 겹침. 예: line-height:0 상속, 2026-11-30)
-//   - 안쪽 클립 상자(overflow hidden·clip) 가로·세로 잘림, 말줄임 포함. auto·scroll 스크롤 상자는 제외
+//   - 안쪽 클립 상자(overflow hidden·clip)에서 글자 줄이 가로·세로로 밖에 나간 잘림(이미지 크롭 허용, auto·scroll 상자 제외)
+//   - 말줄임(text-overflow:ellipsis)·줄 수 제한(-webkit-line-clamp)으로 실제 글자가 숨은 경우
 // 을 항상 세고,
 // 포인트 버튼(.fp-btn)이 있으면 1280·390 폭에서 모두 눌러 강조 표시·위치·Esc 해제·재클릭·키보드(Enter)를 확인한다.
 // 버튼이 있으면 휴대폰 폭 강조 스크린샷 1장 저장. 버튼이 없으면 넘침 검사만 한다(포인트 버튼은 필요한 경우에만, 2026-11-25).
@@ -60,18 +61,27 @@ const state = (page, id) => page.evaluate((id) => {
         st.querySelectorAll('*').forEach((el) => {
           if (el.closest('svg') || el.classList.contains('fp-area')) return;
           const ecs = getComputedStyle(el), clipX = /hidden|clip/.test(ecs.overflowX), clipY = /hidden|clip/.test(ecs.overflowY);
-          // auto·scroll은 사용자가 스크롤할 수 있으므로 잘림이 아니다(넓은 표 상자 허용). hidden·clip만 센다. 말줄임(text-overflow:ellipsis)도 여기서 실패한다(목업 말줄임 금지).
-          if (clipX && el.scrollWidth > el.clientWidth + 1) overflow.push('html:' + (el.textContent || '').trim().slice(0, 30));
-          // 세로는 글자 줄이 상자 밖으로 나갈 때만 잘림(이미지 크롭 허용). 줄 수 제한(line-clamp)은 숨은 줄이 밖에 있으므로 실패
-          if (clipY && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1) {
-            const er = el.getBoundingClientRect(), tw2 = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-            let out = false;
-            for (let n = tw2.nextNode(); n && !out; n = tw2.nextNode()) {
+          const txt = (el.textContent || '').trim().slice(0, 30);
+          // auto·scroll은 사용자가 스크롤할 수 있으므로 잘림이 아니다(넓은 표 상자 허용). hidden·clip 상자만 보고,
+          // 글자 줄 사각형이 상자 밖으로 나갈 때만 잘림으로 센다(글자 없는 이미지 크롭은 가로·세로 모두 허용).
+          const escapes = (axis) => {
+            const er = el.getBoundingClientRect(), w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            for (let n = w.nextNode(); n; n = w.nextNode()) {
               if (!n.textContent.trim() || (n.parentElement && n.parentElement.closest('svg'))) continue;
               const rg = document.createRange(); rg.selectNodeContents(n);
-              for (const q of rg.getClientRects()) if (q.height > 1 && (q.bottom > er.bottom + 1 || q.top < er.top - 1)) { out = true; break; }
+              for (const q of rg.getClientRects()) {
+                if (q.width <= 1 || q.height <= 1) continue;
+                if (axis === 'x' ? (q.right > er.right + 1 || q.left < er.left - 1) : (q.bottom > er.bottom + 1 || q.top < er.top - 1)) return true;
+              }
             }
-            if (out) overflow.push(`html-v:${el.scrollHeight}/${el.clientHeight} ` + (el.textContent || '').trim().slice(0, 30));
+            return false;
+          };
+          // 말줄임·줄 수 제한은 목업에서 금지(SKILL.md). 명시적으로 검사한다.
+          if (ecs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) overflow.push('ellipsis:' + txt);
+          else if (ecs.webkitLineClamp && ecs.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1) overflow.push('line-clamp:' + txt);
+          else {
+            if (clipX && el.scrollWidth > el.clientWidth + 1 && escapes('x')) overflow.push(`html:${el.scrollWidth}/${el.clientWidth} ` + txt);
+            if (clipY && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1 && escapes('y')) overflow.push(`html-v:${el.scrollHeight}/${el.clientHeight} ` + txt);
           }
           let inner = false; // stage 안쪽에 자체 스크롤·클립 상자가 있으면 그 상자의 넘침은 위 textOverflow가 맡는다(가로 캐러셀 등 의도된 스크롤 오탐 방지)
           for (let e = el.parentElement; e && e !== st; e = e.parentElement) if (getComputedStyle(e).overflowX !== 'visible') { inner = true; break; }
