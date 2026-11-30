@@ -2,7 +2,8 @@
 // lookfy 시안 문서 검사: details를 모두 펼친 뒤 시안 영역(.fp-stage) 안의
 //   - 글자 넘침(HTML 요소 scroll>client, SVG text가 viewBox 밖)
 //   - 잘림(stage 자체 scroll>client, 요소 오른쪽·아래가 stage 밖으로 나가 overflow:hidden에 가려짐)
-//   - 글자 겹침(HTML 텍스트 줄 사각형끼리 2px 넘게 겹침. 예: line-height:0 상속, 2026-11-30)
+//   - 글자 겹침(HTML 텍스트 줄 사각형끼리 작은 쪽 높이의 45% 넘게 겹침. 예: line-height:0 상속, 2026-11-30)
+//   - 안쪽 클립 상자(overflow hidden·clip) 가로·세로 잘림, 말줄임 포함. auto·scroll 스크롤 상자는 제외
 // 을 항상 세고,
 // 포인트 버튼(.fp-btn)이 있으면 1280·390 폭에서 모두 눌러 강조 표시·위치·Esc 해제·재클릭·키보드(Enter)를 확인한다.
 // 버튼이 있으면 휴대폰 폭 강조 스크린샷 1장 저장. 버튼이 없으면 넘침 검사만 한다(포인트 버튼은 필요한 경우에만, 2026-11-25).
@@ -49,6 +50,7 @@ const state = (page, id) => page.evaluate((id) => {
       const btns = [...document.querySelectorAll('.fp-btn[data-target]')].map((b) => b.dataset.target);
       const areas = [...document.querySelectorAll('.fp-area[data-focus]')].map((a) => a.dataset.focus);
       const overflow = [], clipped = [], overlap = [];
+      const OVERLAP_RATIO = 0.45; // 겹친 높이 / 두 줄 사각형 중 작은 높이(브라우저 안에서 평가되므로 여기 둔다)
       document.querySelectorAll('details').forEach((d) => { d.open = true; });
       const label = (st) => { const c = st.closest('[data-mp-id],[id]'); return c ? (c.dataset.mpId || c.id) : '?'; };
       const shown = (el) => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false; } return true; };
@@ -57,7 +59,10 @@ const state = (page, id) => page.evaluate((id) => {
         if (st.scrollWidth > st.clientWidth + 1 || st.scrollHeight > st.clientHeight + 1) clipped.push(`${id}:stage sw${st.scrollWidth}/cw${st.clientWidth} sh${st.scrollHeight}/ch${st.clientHeight}`);
         st.querySelectorAll('*').forEach((el) => {
           if (el.closest('svg') || el.classList.contains('fp-area')) return;
-          if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible') overflow.push('html:' + (el.textContent || '').trim().slice(0, 30));
+          const ecs = getComputedStyle(el), clipX = /hidden|clip/.test(ecs.overflowX), clipY = /hidden|clip/.test(ecs.overflowY);
+          // auto·scroll은 사용자가 스크롤할 수 있으므로 잘림이 아니다(넓은 표 상자 허용). hidden·clip만 센다. 말줄임(text-overflow:ellipsis)도 여기서 실패한다(목업 말줄임 금지).
+          if (clipX && el.scrollWidth > el.clientWidth + 1) overflow.push('html:' + (el.textContent || '').trim().slice(0, 30));
+          if (clipY && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1) overflow.push(`html-v:${el.scrollHeight}/${el.clientHeight} ` + (el.textContent || '').trim().slice(0, 30));
           let inner = false; // stage 안쪽에 자체 스크롤·클립 상자가 있으면 그 상자의 넘침은 위 textOverflow가 맡는다(가로 캐러셀 등 의도된 스크롤 오탐 방지)
           for (let e = el.parentElement; e && e !== st; e = e.parentElement) if (getComputedStyle(e).overflowX !== 'visible') { inner = true; break; }
           const r = el.getBoundingClientRect();
@@ -75,9 +80,11 @@ const state = (page, id) => page.evaluate((id) => {
         for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
           const a = rects[i].q, b = rects[j].q;
           const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-          if (ox > 2 && oy > 2) { cnt++; if (cnt <= 3) overlap.push(`${id}: "${rects[i].t}" × "${rects[j].t}" ${Math.round(oy)}px`); }
+          // 글자 상자가 줄 높이보다 큰 정상 디자인(line-height:1 제목 등 약 16%)은 통과, 줄이 포개진 경우(line-height:0 약 100%)만 실패
+          const ratio = oy / Math.min(a.height, b.height);
+          if (ox > 2 && ratio > OVERLAP_RATIO) { cnt++; if (cnt <= 3) overlap.push(`${id}: "${rects[i].t}" × "${rects[j].t}" ${Math.round(oy)}px(${Math.round(ratio * 100)}%)`); }
         }
-        if (cnt > 3) overlap.push(`${id}: …총 ${cnt}쌍`);
+        if (cnt > 3) overlap.push(`${id}: …총 ${cnt}쌍`); // 출력은 stage당 3쌍 + 총계
         st.querySelectorAll('svg').forEach((svg) => {
           const vb = svg.viewBox.baseVal;
           if (!vb || !vb.width) return;
