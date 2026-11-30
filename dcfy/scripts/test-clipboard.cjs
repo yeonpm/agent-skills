@@ -121,7 +121,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const openRadios = await page.locator('.dec:not([data-resolved]) input[type=radio][data-kind=choice]').count();
   if (!openRadios) {
     const openN = await page.locator('.dec:not([data-resolved])').count();
-    results.push({ step: 'interactive-skipped', ok: true, reason: openN ? '열린 항목에 single 선택지 없음' : '열린 항목 0(전부 확정)', openDecisions: openN });
+    // 전부 확정이면 검사할 것이 없어 통과. 열린 항목이 있는데 single 선택지가 없으면(multi·text만) 복사 검사를 못 했으므로 실패로 보고한다.
+    results.push({ step: 'interactive-skipped', ok: openN === 0, reason: openN ? '열린 항목에 single 선택지가 없어 선택·복사 검사를 하지 못함(검사 미실시)' : '열린 항목 0(전부 확정)', openDecisions: openN });
+    if (openN) console.error('test-clipboard 경고: 열린 항목 ' + openN + '건에 single 선택지가 없어 선택·복사 시나리오를 건너뜀 — 통과로 보지 않음(ok:false)');
     await page.evaluate(() => { try { localStorage.clear(); } catch {} });
     await ctx.close();
     await browser.close();

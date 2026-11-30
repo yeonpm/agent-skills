@@ -120,6 +120,7 @@ function checkMedia(o, at) {
         let rel = src.split(/[?#]/)[0];
         let dec = null;
         try { dec = decodeURIComponent(rel); } catch (e) { errs.push(`${mat}.src의 % 인코딩이 잘못됨: ${src}`); }
+        if (dec != null && /[\u0000-\u001f\u007f]/.test(dec)) { errs.push(`${mat}.src에 제어 문자(탭·줄바꿈 등)가 있음: ${JSON.stringify(src)}`); dec = null; }
         if (dec != null) {
           dec = dec.replace(/\\/g, '/');
           const abs = path.resolve(dir, dec);
