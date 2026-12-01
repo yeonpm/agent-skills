@@ -84,7 +84,14 @@ decs.forEach((d, i) => {
   if (d.resolution != null) checkResolution(d.resolution, at);
   checkMedia(d, at);
   (d.options || []).forEach((o, j) => checkMedia(o, `${at}: options[${j}]`));
+  if (d.noImage != null && (typeof d.noImage !== 'string' || !d.noImage.trim())) errs.push(`${at}: noImage는 이미지가 의미 없는 사유(문자열)`);
 });
+
+// ---- 예시 이미지 기본 포함(2026-12-01 OPS-AGENCY-DECISION_DOC_SKILL-0014, 사용자 "lookfy dcfy htmlfy는 각 예시 이미지도 같이 넣으면 좋겠어") ----
+// 미결(resolution 없음) 선택형 결정에 이미지(media type image)가 항목·선택지 어디에도 없고 noImage 사유도 없으면 경고 한 줄(빌드는 계속).
+const hasImage = (d) => [d, ...(d.options || [])].some((o) => (o.media || []).some((m) => m && m.type === 'image'));
+const imageless = decs.filter((d) => !d.resolution && d.type !== 'text' && !hasImage(d) && !d.noImage).map((d) => d.id);
+if (imageless.length) warns.push(`예시 이미지 없는 미결 결정 ${imageless.length}건 — 화면·시안·도식 이미지를 media로 붙이거나, 이미지가 의미 없으면 noImage에 사유: ${imageless.slice(0, 12).join(', ')}${imageless.length > 12 ? ' 외 ' + (imageless.length - 12) + '건' : ''}`);
 
 // ---- media[] (2026-11-30 추가, 선택) — 결정 항목·선택지에 표·이미지 ----
 // 표 { type:'table', columns?:[문자열], rows:[[문자열|숫자]], caption? }
@@ -234,6 +241,8 @@ console.log(JSON.stringify({
   byProject: decs.reduce((m, d) => ((m[d.project] = (m[d.project] || 0) + 1), m), {}),
   todos: (data.todos || []).length,
   media: decs.reduce((n, d) => n + (d.media || []).length + (d.options || []).reduce((m, o) => m + (o.media || []).length, 0), 0),
+  images: decs.reduce((n, d) => n + [d, ...(d.options || [])].reduce((m, o) => m + (o.media || []).filter((x) => x.type === 'image').length, 0), 0),
+  imagelessOpen: imageless.length,
   explainedOptions: decs.reduce((n, d) => n + (d.options || []).filter((o) => EXPLAIN.some((k) => o[k])).length, 0),
   warnings: warns.length,
   resolved: decs.filter((d) => d.resolution).length,

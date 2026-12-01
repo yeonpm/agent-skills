@@ -102,7 +102,8 @@ dcfy·lookfy는 htmlfy의 공용 스크립트(`htmlfy/scripts/lib`)와 favicon·
 | `doctor.cjs [--json] [--no-launch]` | Node·Python 버전, 설정 파일·해석 결과(값·출처), 등록부, 운영 저장소 양식, 허브 응답, 열기 명령, playwright·브라우저(실제 실행), 스킬 설치 링크 점검 |
 | `config.cjs [--get 키] [--keys] [--skill 이름]` | 설정 해석 결과 출력 |
 | `open.cjs <파일\|URL> [--serve] [--print]` | 허브가 응답하면 허브 URL, 아니면 file://로 연다. `--serve`는 임시 로컬 서버로 서빙(백그라운드로 실행) |
-| `verify.cjs <문서.html> [shot.png]` | 1280·390 폭 콘솔 오류 0·외부 요청 0·가로 넘침 0 + 휴대폰 스크린샷 |
+| `verify.cjs <문서.html> [shot.png]` | 1280·390 폭 콘솔 오류 0·외부 요청 0·가로 넘침 0·깨진 이미지 0 + 휴대폰 스크린샷, 이미지·도식 수(`visuals`, 0이면 안내만) |
+| `shot.cjs <입력.html\|http://127.0.0.1:포트/경로> <출력.png> [--selector CSS] [--width] [--height] [--scale] [--dark] [--hide CSS]` | 문서에 넣을 예시 이미지(화면 캡처·도식·시안 렌더)를 png로 저장. 저장 전 이미지 안 글자 넘침(잘린 상자·말줄임·줄 수 제한·영역 밖)과 외부 요청을 검사해 실패하면 저장하지 않음. 입력은 파일·로컬 주소만(htmlfy SKILL.md 2-2절 "예시 이미지 기본 포함") |
 
 - 설정 파일이 깨졌거나, 알 수 없는 키가 있거나, `taskIdPattern` 정규식이 틀리면 빌드·검증·열기 스크립트가 stderr에 `[agent-skills 설정 경고]`를 내고 기본값으로 계속한다.
 - 임시 로컬 서버(`--serve`, 클립보드·picker 테스트)는 `127.0.0.1`에만 열린다. 그 문서 폴더 밖 경로와 폴더 밖을 가리키는 링크는 404, 잘못된 인코딩은 400, Host가 127.0.0.1·localhost가 아니면 403으로 거부한다. 문서 폴더 안의 이미지 등이 폴더 밖을 가리키는 심볼릭 링크면 `--serve`에서 404로 깨지므로 실제 파일로 둔다(허브·file://는 영향 없음).

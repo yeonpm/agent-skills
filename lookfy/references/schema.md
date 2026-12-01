@@ -27,7 +27,8 @@
     "name": "…", "concept": "…", "direction": "현재 화면", "problemsLabel": "라운드 1 피드백",
     "scores": { "찾기 쉬움": "보통" },
     "problems": [{ "text": "무엇이 문제인지", "area": { "x": 83, "y": 2, "w": 11, "h": 7 } }],
-    "mock": { "svg": "<svg …>" }
+    "mock": { "img": "img/current.png", "width": 720, "height": 960, "alt": "현재 화면 캡처: …" },  // 실제 화면 캡처 png가 기본(2026-12-01)
+    "noCapture": "…"                          // 캡처할 화면이 없을 때 사유(예: 아직 없는 기능). mock.img도 noCapture도 없으면 build 경고
   },
   "variants": [{                              // 정확히 count개, 순서 = 번호
     "id": "01",                               // 라운드 1: 01..N(100개 이상이면 001..)
@@ -43,7 +44,8 @@
     "scores": { "찾기 쉬움": "좋음" },
     "proposal": false,                        // 원문에 없는 요소를 넣은 시안이면 true → [제안] 배지
     "mock": { "svg": "<svg viewBox=… role=img aria-label=…>" }
-            // 또는 { "img": "img/v01.png", "width": 1080, "height": 1920, "alt": "…" } (문서와 같은 폴더 상대 경로)
+            // 또는 { "img": "img/v01.png", "width": 1080, "height": 1920, "alt": "…" } (출력 html 폴더 안 상대 경로 또는 data:image URI.
+            //   외부 주소·절대 경로·폴더 밖·없는 파일은 build 실패. 렌더·캡처는 htmlfy scripts/shot.cjs — 이미지 안 글자 넘침 검사 후 저장)
             // 또는 { "html": "<div …>목업</div>" }
   }],
   "feedback": [{ "quote": "사용자 원문", "source": "2026-11-24 비서 대화", "applied": "03·07 하단으로 이동" }],  // 라운드 2+ 필수

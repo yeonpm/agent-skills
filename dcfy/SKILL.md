@@ -32,6 +32,26 @@ htmlfy "환경" 절과 같다: 설정은 `node ~/.claude/skills/htmlfy/scripts/c
 - 문항이 여러 개인 결정(정책 Q-1~Q-8 등)은 문항별 항목으로 나누고 `group`으로 묶는다. 피드백형은 `type: "text"` + `fields`.
 - **약어 풀어 쓰기**(사용자 메모 2026-11-26 "D28이 뭔지 내가 어떻게 알아. 이 사안 보완해서 다시 올려줘."): 결정 항목의 제목·배경·선택지에 내부 약어·코드(D28, B10, U3, IARC 등)를 쓸 때는 처음 나올 때 쉬운 말로 풀어 쓴다(예: D28 = 베타 시작 후 28일째). 사용자가 원본 문서를 보지 않고도 이해할 수 있게 쓴다.
 - **표·이미지 넣기**(사용자 지시 2026-11-30 "dcfy 문서의 각 질의에는 표나 이미지등이 들어갈 수 없게 되어있어? 들어갈 수 있게 해줘"): 비교표·시안·예시 그림이 결정을 쉽게 만드는 항목은 `media`로 항목(`decisions[].media`)이나 선택지(`options[].media`)에 붙인다. 표는 `{type:"table", columns, rows, caption}`이고 이미지는 `{type:"image", src, alt, caption, width}`다(`references/schema.md` media[]). 시안 이미지를 요청받은 항목("시안 이미지랑 같이 다시 올려줘")은 해당 선택지마다 이미지를 붙인다.
+- **예시 이미지 기본 포함**(사용자 지시 2026-12-01 "lookfy dcfy htmlfy는 각 예시 이미지도 같이 넣으면 좋겠어", 공통 규칙은 htmlfy 2-2절)
+  - 미결 선택형 결정에는 판단에 도움이 되는 이미지를 `media`(type image)로 기본으로 넣는다. 이미지는 결정 항목에 둘 수도 있고 선택지에 둘 수도 있다.
+  - 넣을 이미지
+    - 선택지마다 결과가 다르게 보이면 선택지마다 그 화면이나 시안을 넣는다.
+    - 공통 맥락은 결정 항목에 넣는다(지금 화면, 흐름 도식 등).
+  - 이미지 만드는 법
+    - 화면 캡처나 렌더는 `htmlfy/scripts/shot.cjs`로 만든다. 이미지 안 글자 넘침 검사를 통과해야 저장된다.
+    - 문서 옆 `<문서 이름>-img/`에 두고 상대 경로로 넣는다.
+    - 작은 도식은 `data:image/svg+xml` URI로 넣어도 된다.
+  - 예외: 이미지가 의미 없는 결정에는 억지로 넣지 않고 `noImage`에 사유를 적는다.
+    - 승인 여부, 글·문구 시안, 일정·수치만 고르는 결정 등이 해당한다.
+    - 예: `"noImage": "승인 여부만 묻는 결정"`
+  - build는 미결 선택형 결정 가운데 이미지도 `noImage`도 없는 항목을 경고 한 줄로 모아 보여 준다(빌드는 계속된다). 출력의 `imagelessOpen`이 그 수다.
+  - 보고에는 이미지 수와 `noImage` 항목 수를 적는다.
+  - 비밀값, 개인정보, 외부 이메일이 보이는 캡처는 쓰지 않는다.
+  - 예시: `examples/example-decisions.html`
+    - EX-FEATURES는 선택지마다 화면 캡처를 넣은 예다.
+    - EX-PUBLISH는 `noImage` 예외의 예다.
+    - 이미지 생성기는 `references/make-example-images.cjs`다.
+    - 빌드 명령: `node scripts/build.cjs references/example-decisions.json examples/example-decisions.html`. 이미지 경로가 출력 html 기준이라 출력 위치를 꼭 지정해야 한다.
   - 이미지 위치: **기본은 결정 문서 옆 상대 경로**다. 예: `<문서 이름>-img/<파일>`, docs/ 아래라 허브가 서빙한다. 작은 그림(약 300KB 미만)은 data URI도 된다. 외부 URL·절대 경로·`..`는 build가 막는다(단독 실행·외부 요청 0).
   - 이미지 파일은 대상 저장소의 원본 이미지(시안 폴더 등)에서 문서 옆 폴더로 복사한다. 비밀값·개인정보·외부 사용자 이메일이 보이는 캡처는 넣지 않는다.
   - alt는 그림이 무엇인지 한 줄로 쓰고, caption에는 출처·비교 기준을 쓴다.
@@ -53,7 +73,7 @@ node ~/.claude/skills/dcfy/scripts/build.cjs <...-decisions.json>   # 같은 이
 
 ## 4. 검증
 ```bash
-node ~/.claude/skills/htmlfy/scripts/verify.cjs <문서.html> <같은폴더>/<같은이름>.png   # 콘솔 오류 0, 외부 요청 0, 가로 넘침 0
+node ~/.claude/skills/htmlfy/scripts/verify.cjs <문서.html> <같은폴더>/<같은이름>.png   # 콘솔 오류 0, 외부 요청 0, 가로 넘침 0, 깨진 이미지 0
 node ~/.claude/skills/dcfy/scripts/test-clipboard.cjs "<허브 URL 또는 문서.html>"   # 선택·입력으로 클립보드가 바뀌지 않음, '복사' 버튼 클릭 시 클립보드 = 프롬프트 (기본 접힘·펼치기 후 프롬프트 표시 포함 모든 단계 ok)
 ```
 - 클립보드는 보안 컨텍스트(허브 http://127.0.0.1 등)에서 동작한다. 허브 URL을 주면 그 주소로, 파일 경로를 주면 임시 로컬 서버(127.0.0.1, 빈 포트)로 서빙해 시험하고 닫는다. 테스트는 헤드리스 새 프로필에서 선택·입력 후에도 클립보드가 바뀌지 않음(자동 복사 없음)·토글 요소 부재·'복사' 버튼 클릭 시 프롬프트 복사·추천안 일괄·새로고침 유지·execCommand 폴백을 확인한다. 허브가 설정돼 있는데 꺼져 있으면 htmlfy 5단계대로 켜거나 파일 경로로 시험한다.
@@ -64,7 +84,7 @@ node ~/.claude/skills/dcfy/scripts/test-clipboard.cjs "<허브 URL 또는 문서
 - 띄우기: 허브가 있으면 `node ~/.claude/skills/htmlfy/scripts/open.cjs --skill dcfy "<문서.html>"`(허브 URL로 연다, 작성자 환경은 크롬). 허브가 없으면 같은 명령이 file://로 연다(Chrome·Edge 등 Chromium 계열은 file://도 보안 컨텍스트라 복사 버튼이 동작한다). 다른 브라우저이거나 복사가 안 되면 `--serve`를 붙여 백그라운드로 실행한다(임시 로컬 서버 127.0.0.1, 서버가 떠 있는 동안만 주소가 유효하다고 보고).
 
 ## 6. 보고 (부모에게, `<agencyDir>/templates/agent-report.md` 또는 내장 양식)
-- 문서 경로·허브 URL(없으면 띄운 주소)·스크린샷 경로, 항목 수(프로젝트별·긴급), 원본을 못 찾은 항목, 원본에 추천이 없던 항목, 검증 수치, 커밋 저장소·짧은 SHA·push 여부, 확인 못 한 것.
+- 문서 경로·허브 URL(없으면 띄운 주소)·스크린샷 경로, 항목 수(프로젝트별·긴급), 예시 이미지 수·`noImage` 수·`imagelessOpen`, 원본을 못 찾은 항목, 원본에 추천이 없던 항목, 검증 수치, 커밋 저장소·짧은 SHA·push 여부, 확인 못 한 것.
 - 비서는 사용자에게 "문서에서 고르면 하단 프롬프트가 작성되니 '복사' 버튼으로 복사해 대화창에 붙여 넣으라"고 안내한다. 붙여 넣은 응답이 오면 7단계로 처리한다.
 
 ## 7. 응답 처리와 확정 기록 (2026-11-20 추가)

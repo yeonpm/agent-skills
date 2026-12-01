@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>[예시] 메모 앱 검색 개선 전후 비교</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cstyle%3E.h%20*%7Bfill%3A%23fff!important%3Bstroke%3A%23fff!important%3Bstroke-width%3A4.5px!important%3Bstroke-linejoin%3Around%3Bstroke-linecap%3Around%7D%3C%2Fstyle%3E%3Cg%20class%3D%22h%22%3E%3Cg%20transform%3D%22rotate(-6%2016%2016)%22%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%2220%22%20height%3D%2225%22%20rx%3D%222%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%231f2937%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M10%2016h12M10%2020h12M10%2024h7%22%20fill%3D%22none%22%20stroke%3D%22%231f2937%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M3%205.5l18-2.5%201%205.5-18%202.5z%22%20fill%3D%22%23fab005%22%20fill-opacity%3D%22.85%22%20stroke%3D%22%231f2937%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(-6%2016%2016)%22%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%2220%22%20height%3D%2225%22%20rx%3D%222%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%231f2937%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M10%2016h12M10%2020h12M10%2024h7%22%20fill%3D%22none%22%20stroke%3D%22%231f2937%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M3%205.5l18-2.5%201%205.5-18%202.5z%22%20fill%3D%22%23fab005%22%20fill-opacity%3D%22.85%22%20stroke%3D%22%231f2937%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--fg:#1f2430;--sub:#5b6474;--line:#e2e6ec;--acc:#2563eb;--acc-bg:#eff6ff;--ok:#0f7b4f;--ok-bg:#e8f6ef;--warn:#b45309;--warn-bg:#fff7e6}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#181c22;--fg:#e6e8eb;--sub:#a3acb8;--line:#2c333c;--acc:#7aa7ff;--acc-bg:#1a2540;--ok:#5cc79a;--ok-bg:#16302a;--warn:#f0b35a;--warn-bg:#33270f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.65 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:920px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:32px 0 10px}
+.sub{color:var(--sub);font-size:13px;margin:0 0 16px}
+.sum{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:14px 18px}
+.sum ul{margin:6px 0 0;padding-left:20px}
+.badge{display:inline-block;font-size:12px;border-radius:999px;padding:0 8px;border:1px solid}
+.badge.u{color:var(--ok);background:var(--ok-bg)}.badge.p{color:var(--warn);background:var(--warn-bg)}
+.legend{font-size:13px;color:var(--sub)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+figure img{display:block;width:100%;max-width:320px;height:auto;margin:0 auto;border-radius:8px;border:1px solid var(--line)}
+figcaption{font-size:13px;color:var(--sub);margin-top:8px}
+.diagram svg{display:block;width:100%;height:auto;max-width:640px;margin:0 auto}
+.diagram .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}.diagram .hot{fill:var(--acc-bg);stroke:var(--acc)}
+.diagram text{fill:var(--fg);font-size:14px}.diagram .s{fill:var(--sub);font-size:12px}.diagram .ar{stroke:var(--sub);stroke-width:1.5;fill:none}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--card)}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--acc-bg)}
+footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
+@media (max-width:640px){.pair{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>[예시] 메모 앱 검색 개선 전후 비교</h1>
+<p class="sub">htmlfy 예시 문서 — 가상의 앱이며 실제 결정과 무관 · 2026-12-01 · OPS-AGENCY-DECISION_DOC_SKILL-0014</p>
+
+<section class="sum"><b>핵심 요약</b>
+<ul>
+<li><b>결과</b>: 검색이 제목 완전 일치에서 단어별·본문 검색으로 바뀌어, 같은 검색어 "회의 자료"의 결과가 0건에서 2건이 됐습니다(아래 전후 화면).</li>
+<li><b>사용자 할 일</b>: 없음. 검색 결과 순서는 <span class="badge p">[제안]</span> 최근 수정순입니다. 다른 순서가 필요하면 알려 주세요.</li>
+</ul></section>
+<p class="legend">범례: <span class="badge u">[사용자 확인]</span> 사용자 원문 근거 · <span class="badge p">[제안]</span> 이 문서의 제안 · 이 문서의 이미지는 <code>references/make-example-images.cjs</code>가 <code>scripts/shot.cjs</code>로 캡처한 예시 화면과 인라인 SVG 도식입니다.</p>
+
+<h2>1. 전후 화면</h2>
+<div class="pair">
+<figure><img src="example-report-img/before.png" width="640" height="600" alt="개선 전 검색 화면: 검색어 '회의 자료'에 결과 없음, 제목이 정확히 같아야 찾을 수 있다는 안내"><figcaption>전 — 제목이 완전히 같아야 찾음(결과 0건)</figcaption></figure>
+<figure><img src="example-report-img/after.png" width="640" height="600" alt="개선 후 검색 화면: 검색어 '회의 자료'로 본문에 단어가 있는 메모 2건이 강조 표시와 함께 나옴"><figcaption>후 — 단어별로 나눠 제목·본문에서 찾음(결과 2건, 일치 단어 강조)</figcaption></figure>
+</div>
+
+<h2>2. 검색 흐름 도식</h2>
+<figure class="diagram">
+<svg viewBox="0 0 640 150" role="img" aria-label="검색 흐름: 검색어 입력, 단어로 나누기, 제목과 본문에서 찾기, 최근 수정순 정렬">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" style="fill:var(--sub)"/></marker></defs>
+<rect class="box" x="4" y="40" width="130" height="64" rx="10"/><text x="69" y="70" text-anchor="middle">검색어 입력</text><text class="s" x="69" y="90" text-anchor="middle">"회의 자료"</text>
+<rect class="box hot" x="168" y="40" width="130" height="64" rx="10"/><text x="233" y="70" text-anchor="middle">단어로 나누기</text><text class="s" x="233" y="90" text-anchor="middle">회의 · 자료</text>
+<rect class="box hot" x="332" y="40" width="140" height="64" rx="10"/><text x="402" y="70" text-anchor="middle">제목·본문 찾기</text><text class="s" x="402" y="90" text-anchor="middle">바뀐 부분</text>
+<rect class="box" x="506" y="40" width="130" height="64" rx="10"/><text x="571" y="70" text-anchor="middle">최근 수정순</text><text class="s" x="571" y="90" text-anchor="middle">[제안]</text>
+<path class="ar" d="M134 72H164" marker-end="url(#a)"/><path class="ar" d="M298 72H328" marker-end="url(#a)"/><path class="ar" d="M472 72H502" marker-end="url(#a)"/>
+<text class="s" x="320" y="136" text-anchor="middle">파란 상자 = 이번에 바뀐 단계</text>
+</svg>
+<figcaption>도식은 인라인 SVG(색 토큰으로 다크 모드 자동 대응). 이미지 파일 없이 넣을 수 있다.</figcaption>
+</figure>
+
+<h2>3. 같은 기준 비교</h2>
+<div class="tw"><table>
+<tr><th>항목</th><th>전</th><th>후</th></tr>
+<tr><td>찾는 범위</td><td>제목</td><td>제목·본문</td></tr>
+<tr><td>검색어 처리</td><td>완전 일치</td><td>단어별 일치</td></tr>
+<tr><td>"회의 자료" 결과</td><td>0건</td><td>2건</td></tr>
+</table></div>
+
+<footer>작성일 2026-12-01 · 작업 OPS-AGENCY-DECISION_DOC_SKILL-0014 · 원본 경로 ~/.claude/skills/htmlfy/examples/example-report.html (가상 예시)</footer>
+</main>
+</body>
+</html>

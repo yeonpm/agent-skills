@@ -4,7 +4,8 @@
     "date": "2026-01-01",
     "createdAt": "2026-01-01 09:00 KST",
     "taskId": "OPS-AGENCY-DECISION_DOC_SKILL-0001",
-    "summary": "가장 급한 것은 EX-DEPLOY — 배포가 이 결정을 기다립니다."
+    "summary": "가장 급한 것은 EX-DEPLOY — 배포가 이 결정을 기다립니다.",
+    "docPath": "~/.claude/skills/dcfy/examples/example-decisions.html"
   },
   "projects": {
     "example-app": {
@@ -207,11 +208,29 @@
           "recommended": true,
           "pros": [
             "(비서 정리) 사용 빈도가 높음"
+          ],
+          "media": [
+            {
+              "type": "image",
+              "src": "example-decisions-img/feature-search.png",
+              "alt": "검색 화면 예시: 검색어 \"회의\"가 메모 제목에 강조됨",
+              "caption": "(예시 화면) 검색 — make-example-images.cjs로 캡처",
+              "width": 300
+            }
           ]
         },
         {
           "key": "b",
-          "label": "알림"
+          "label": "알림",
+          "media": [
+            {
+              "type": "image",
+              "src": "example-decisions-img/feature-notify.png",
+              "alt": "알림 화면 예시: 오늘 9:00 장보기 목록 알림",
+              "caption": "(예시 화면) 알림 — make-example-images.cjs로 캡처",
+              "width": 300
+            }
+          ]
         },
         {
           "key": "c",
@@ -219,11 +238,44 @@
           "recommended": true,
           "considerations": [
             "(비서 정리) 기존 화면 색 토큰 점검 필요"
+          ],
+          "media": [
+            {
+              "type": "image",
+              "src": "example-decisions-img/feature-dark.png",
+              "alt": "다크모드 화면 예시: 어두운 배경의 메모 목록",
+              "caption": "(예시 화면) 다크모드 — make-example-images.cjs로 캡처",
+              "width": 300
+            }
           ]
         }
       ],
       "recommendReason": "사용 빈도가 높은 순.",
       "note": "원본 확인 필요 예시: 원본을 못 찾으면 이렇게 표시한다.",
+      "sources": [
+        {
+          "label": "현재 비서 대화(2026-01-01) — 저장소 기록 없음"
+        }
+      ]
+    },
+    {
+      "id": "EX-PUBLISH",
+      "project": "example-app",
+      "type": "single",
+      "title": "출시 공지 외부 게시 승인",
+      "background": "출시 공지 글이 준비됐다. 외부 게시는 사용자 승인이 필요하다.",
+      "question": "지금 게시할까요?",
+      "options": [
+        {
+          "key": "y",
+          "label": "(예) 지금 게시"
+        },
+        {
+          "key": "n",
+          "label": "(아니오) 보류"
+        }
+      ],
+      "noImage": "승인 여부만 묻는 결정이라 이미지가 의미 없음(예외 예시)",
       "sources": [
         {
           "label": "현재 비서 대화(2026-01-01) — 저장소 기록 없음"

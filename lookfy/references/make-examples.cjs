@@ -82,14 +82,16 @@ function variant(v, i, prefix) {
 function doc(n, file) {
   const variants = V.slice(0, n).map((v, i) => variant(v, i));
   const data = {
-    meta: { title: `[예시] 메모 앱 "새 메모" 버튼 시안 ${n}개`, subtitle: 'lookfy 예시 — 가상의 앱이며 실제 결정과 무관', date: '2026-11-25', taskId: 'OPS-AGENCY-MOCKUP_DOC_RULE-0001', project: 'agency', count: n, round: 1, multi: false },
+    meta: { title: `[예시] 메모 앱 "새 메모" 버튼 시안 ${n}개`, subtitle: 'lookfy 예시 — 가상의 앱이며 실제 결정과 무관', date: '2026-11-25', taskId: 'OPS-AGENCY-MOCKUP_DOC_RULE-0001', project: 'agency', count: n, round: 1, multi: false, docPath: `~/.claude/skills/lookfy/examples/${file.replace('.json', '.html')}` },
     summary: { recommend: [{ id: '01', reason: '엄지로 바로 닿고 목록 공간을 거의 쓰지 않습니다.' }, { id: '03', reason: '쓰기·분류가 한 번에 되지만 화면 높이를 96px 씁니다.' }] },
     criteria: CRIT,
     current: {
       name: '상단 + 아이콘', concept: '오른쪽 위 작은 + 아이콘으로 새 메모를 만듭니다.', direction: '현재 화면', problemsLabel: '예시 피드백',
       scores: { '찾기 쉬움': '보통', '한 손 조작': '나쁨', '목록 공간': '그대로', '구현 난이도': '—' },
       problems: [{ text: '+ 아이콘이 작고 화면 위 끝이라 한 손으로 닿기 어렵습니다.', area: pct(300, 10, 40, 36) }, { text: '엄지가 편한 화면 아래쪽에는 조작이 없습니다.', area: pct(0, 400, 360, 80, 0) }],
-      mock: { svg: svg('현재안: 오른쪽 위 작은 + 아이콘', [`<rect class="m-item" x="300" y="10" width="40" height="36" rx="8"/><text class="m-fg" x="320" y="36" font-size="22" text-anchor="middle">+</text>`]) },
+      // 현재안은 실제 화면 캡처 png가 기본(2026-12-01 OPS-AGENCY-DECISION_DOC_SKILL-0014). 예시는 make-example-images.cjs가 만든 가상 화면 캡처.
+      // 경로는 출력 html(examples/) 기준 → 빌드: node scripts/build.cjs references/example-5.json examples/example-5.html
+      mock: { img: 'img/example-current.png', width: 720, height: 960, alt: '현재 화면 캡처(예시): 메모 목록 오른쪽 위 작은 + 아이콘' },
     },
     variants,
   };

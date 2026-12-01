@@ -77,7 +77,28 @@ V.forEach((v, i) => {
   criteria.forEach((c) => { if (!v.scores || v.scores[c] == null) warns.push(`${at}: scores["${c}"] 없음(— 표시)`); });
   const m = v.mock || {};
   if (v.mock && !m.svg && !m.html && !m.img) errs.push(`${at}: mock은 svg|html|img 중 하나`);
+  checkImg(m, at);
 });
+// 렌더 이미지 mock.img(2026-12-01 OPS-AGENCY-DECISION_DOC_SKILL-0014): 문서(출력 html) 폴더 안 상대 경로 또는 data:image URI만.
+// 외부 주소·절대 경로·폴더 밖(.. ·%2e%2e 인코딩 우회)·없는 파일은 실패. 실제 화면 캡처·렌더 png는 htmlfy scripts/shot.cjs로 만든다(글자 넘침 검사 포함).
+function checkImg(m, at) {
+  if (!m || !m.img) return;
+  const src = String(m.img).trim();
+  if (/^data:/i.test(src)) { if (!/^data:image\/(png|jpe?g|gif|webp|svg\+xml)[;,]/i.test(src)) errs.push(`${at}: mock.img data URI는 image/png·jpeg·gif·webp·svg+xml만`); return; }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith('/') || src.startsWith('\\')) { errs.push(`${at}: mock.img는 문서 폴더 기준 상대 경로 또는 data:image URI만(외부 주소·절대 경로 금지): ${src}`); return; }
+  const dir = path.resolve(path.dirname(out));
+  let dec;
+  try { dec = decodeURIComponent(src.split(/[?#]/)[0]); } catch (e) { errs.push(`${at}: mock.img의 % 인코딩이 잘못됨: ${src}`); return; }
+  if (/[\u0000-\u001f\u007f]/.test(dec)) { errs.push(`${at}: mock.img에 제어 문자: ${JSON.stringify(src)}`); return; }
+  const abs = path.resolve(dir, dec.replace(/\\/g, '/'));
+  if (!abs.startsWith(dir + path.sep)) errs.push(`${at}: mock.img는 문서 폴더 안이어야 함: ${src}`);
+  else if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) errs.push(`${at}: mock.img 파일 없음(출력 html 폴더 기준): ${src}`);
+  if (!m.alt) warns.push(`${at}: mock.img에 alt 없음(시안 이름으로 대체)`);
+}
+if (data.current) {
+  checkImg(data.current.mock, 'current');
+  if (!(data.current.mock && data.current.mock.img) && !data.current.noCapture) warns.push('current(현재안): 실제 화면 캡처 png(mock.img)를 기본으로 넣는다 — 캡처할 화면이 없으면 current.noCapture에 사유');
+}
 const rec = (data.summary && data.summary.recommend) || [];
 if (rec.length < 1 || rec.length > 2) errs.push('summary.recommend 1~2개');
 rec.forEach((r) => { if (!V.some((v) => v.id === r.id)) errs.push(`summary.recommend id ${r.id} 없음`); if (!r.reason) errs.push(`summary.recommend ${r.id}: reason 한 줄 필요`); });

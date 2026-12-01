@@ -41,6 +41,27 @@ htmlfy 2절 공통 규칙(한국어, 단독 실행·외부 요청 0, 다크모�
 - **포인트 버튼(필요한 경우에만)**: 사용자 지시(2026-11-25) "포인트 버튼은 필요한 경우에만 동작하면 돼". 시안이 복잡하거나 차이가 작아 말로 찾기 어려울 때, 한 화면에 볼 곳이 여러 군데일 때만 포인트에 `area`를 준다 → 누르면 해당 영역 강조(바깥 딤 + 테두리 + 번호, 그 시안으로 스크롤), 다시 누르거나 Esc로 해제. 단순한 시안은 텍스트 목록만.
 - **번호 고정**: 라운드 1은 01..N. 한번 정한 번호는 바꾸지 않는다(프롬프트·다음 라운드에서 그대로 쓰임). 라운드 2 이상은 이어 번호(`numbering: "continue"`, 1차 01~30 → 2차 31~) 또는 라운드 접두(`"prefix"`, R2-01~).
 - **라운드 2 이상**: 사용자 원문 피드백 반영표(원문 → 반영 위치·방식, `[사용자 확인]` + 날짜·출처)와 **조합 분석**(요소별 해결하는 문제 · 부딪히는 점 · 어떻게 조합했는지). 좋다고 한 요소를 무작정 합치지 않는다(2026-11-24 사용자: "무작정 조합하지말고 분석해서 시안에 잘 조합해서 녹여줘"). 원문에 없는데 넣은 요소는 `[제안]`(`proposal: true`)과 이유.
+- **예시 이미지 기본 포함**(사용자 지시 2026-12-01 "lookfy dcfy htmlfy는 각 예시 이미지도 같이 넣으면 좋겠어", 공통 규칙은 htmlfy 2-2절)
+  - 시안 카드에는 원래부터 목업(`mock`: SVG, HTML, png 중 하나)이 필수라 그림 없는 카드는 없다. 이 규칙이 더하는 것은 아래 세 가지다.
+  - **현재안은 실제 화면 캡처 png가 기본이다.**
+    - 실제 앱이나 사이트 화면을 캡처해 `current.mock.img`로 넣는다. 띄우는 방법은 각 저장소 규칙을 따른다(예: 메모리 모드). 캡처는 `htmlfy/scripts/shot.cjs`로 한다.
+    - 캡처할 화면이 없으면 `current.noCapture`에 사유를 적는다. 예: 아직 없는 기능.
+    - 둘 다 없으면 build가 경고한다.
+    - 이렇게 하면 시안이 그린 목업이어도 지금 화면과 나란히 비교할 수 있다.
+  - **실제 화면을 바탕으로 한 시안은 렌더 png를 우선 쓴다.**
+    - 앱 컴포넌트로 렌더했거나 시안 HTML을 실제 폰트로 그린 경우, shot.cjs로 캡처한 png를 `mock.img`로 넣는다. shot.cjs는 글자 넘침 검사를 통과해야 저장한다.
+    - 구조나 배치만 비교하는 와이어 단계는 SVG·HTML 목업을 그대로 쓴다.
+  - **mock.img 경로를 검사한다.**
+    - 문서 폴더 안 상대 경로(`<slug>/img/`) 또는 `data:image` URI만 허용한다.
+    - 외부 주소, 절대 경로, 폴더 밖 경로, 없는 파일은 build가 실패시킨다.
+    - `alt`에는 무엇이 보이는지 적는다.
+  - **예외**: 글·문구 시안(예: 홍보글, 알림 문구)처럼 이미지가 의미 없으면 억지로 넣지 않는다.
+    - 목업은 문구를 그대로 보여 주는 HTML로 하고, 현재안은 `noCapture`로 둔다.
+  - 비밀값, 개인정보, 외부 이메일이 보이는 화면은 캡처하지 않는다. 가상 데이터를 쓰거나 가린 뒤 캡처한다.
+  - 예시: `examples/example-5.html`·`example-30.html`
+    - 현재안 카드가 화면 캡처 `examples/img/example-current.png`를 쓴다.
+    - 이 이미지는 `references/make-example-images.cjs`가 shot.cjs로 만든다.
+    - 빌드 명령: `node scripts/build.cjs references/example-5.json examples/example-5.html`. 이미지 경로가 출력 html 기준이라 출력 위치를 꼭 지정해야 한다.
 - **글자 넘침 0**: 시안 이미지·목업 안 문구가 모든 언어·변형에서 잘리지 않아야 한다(실제 폰트로 측정, 넘치면 실패). 보고에 "넘침 0 (언어·조합 수)".
 - 카드가 10개 이상이면 카드 그리드(데스크톱 여러 열, 휴대폰 한 줄씩)로 자동 전환된다.
 
@@ -75,4 +96,4 @@ htmlfy 4~6절을 그대로 따른다: 대상 저장소에 json·html·png(이미
 - `assets/template.html` 골격 · `assets/focus-points.css/js` 포인트 강조 · `assets/mockup-picker.css/js` 선택·의견·하단 프롬프트 (부품 원본은 여기 한 곳. htmlfy는 참조만)
 - `scripts/build.cjs` JSON→HTML(개수·번호·중복 검사) · `check-count.cjs` · `check-focus.cjs` · `test-mockup-picker.cjs` (verify.cjs는 htmlfy 원본 공유)
 - `references/schema.md` · `example-5.json` · `example-30.json` · `make-examples.cjs`(예시 생성기, 가상 앱)
-- `examples/example-5.html`·`example-30.html` 빌드 결과, `example-5-picker-mobile.png` 휴대폰 폭 확인 스크린샷
+- `examples/example-5.html`·`example-30.html` 빌드 결과, `example-5-picker-mobile.png` 휴대폰 폭 확인 스크린샷, `examples/img/example-current.png` 현재안 캡처 예시(`references/make-example-images.cjs`, htmlfy `scripts/shot.cjs`)
