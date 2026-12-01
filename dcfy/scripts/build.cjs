@@ -91,7 +91,14 @@ decs.forEach((d, i) => {
 // 미결(resolution 없음) 선택형 결정에 이미지(media type image)가 항목·선택지 어디에도 없고 noImage 사유도 없으면 경고 한 줄(빌드는 계속).
 const hasImage = (d) => [d, ...(d.options || [])].some((o) => (o.media || []).some((m) => m && m.type === 'image'));
 const imageless = decs.filter((d) => !d.resolution && d.type !== 'text' && !hasImage(d) && !d.noImage).map((d) => d.id);
-if (imageless.length) warns.push(`예시 이미지 없는 미결 결정 ${imageless.length}건 — 화면·시안·도식 이미지를 media로 붙이거나, 이미지가 의미 없으면 noImage에 사유: ${imageless.slice(0, 12).join(', ')}${imageless.length > 12 ? ' 외 ' + (imageless.length - 12) + '건' : ''}`);
+if (imageless.length) {
+  const head = `예시 이미지 없는 미결 결정 ${imageless.length}건 — 화면·시안·도식 이미지를 media로 붙이거나, 이미지가 의미 없으면 noImage에 사유`;
+  if (imageless.length <= 8) warns.push(`${head}: ${imageless.join(', ')}`);
+  else { // 많으면 요약(2026-12-01 QA): 프로젝트별 건수 + 앞 5개
+    const by = {}; decs.filter((d) => imageless.includes(d.id)).forEach((d) => { by[d.project] = (by[d.project] || 0) + 1; });
+    warns.push(`${head}. 프로젝트별 ${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(' · ')}. 예: ${imageless.slice(0, 5).join(', ')} 외 ${imageless.length - 5}건(전체 목록은 출력 imagelessIds)`);
+  }
+}
 
 // ---- media[] (2026-11-30 추가, 선택) — 결정 항목·선택지에 표·이미지 ----
 // 표 { type:'table', columns?:[문자열], rows:[[문자열|숫자]], caption? }
@@ -243,6 +250,7 @@ console.log(JSON.stringify({
   media: decs.reduce((n, d) => n + (d.media || []).length + (d.options || []).reduce((m, o) => m + (o.media || []).length, 0), 0),
   images: decs.reduce((n, d) => n + [d, ...(d.options || [])].reduce((m, o) => m + (o.media || []).filter((x) => x.type === 'image').length, 0), 0),
   imagelessOpen: imageless.length,
+  imagelessIds: imageless,
   explainedOptions: decs.reduce((n, d) => n + (d.options || []).filter((o) => EXPLAIN.some((k) => o[k])).length, 0),
   warnings: warns.length,
   resolved: decs.filter((d) => d.resolution).length,

@@ -144,5 +144,5 @@ dcfy `test-clipboard.cjs`와 lookfy `test-mockup-picker.cjs`는 허브 URL 또�
 - 스크립트는 `~/.claude/skills/<이름>/...` 경로로 호출해도 링크를 따라 이 저장소 파일이 실행된다. 스크립트 안에서 자기 위치가 필요하면 `__dirname`/`Path(__file__).resolve()`를 쓴다. 다른 스킬 파일은 형제 폴더 상대 경로(`<스킬>/../htmlfy/...`)로 찾는다.
 - 개인 경로·사용자 이름·비밀값·토큰·외부인 이메일을 넣지 않는다(예시는 `~` 표기). `.bak` 파일은 커밋하지 않는다(.gitignore).
 - 설정 키를 더하면 `skills-env.cjs`의 `KEYS`와 이 README "설정" 표를 함께 고친다.
-- 테스트: `node htmlfy/tests/test-skills-env.cjs`(공용 모듈: 임시 서버 안전 장치·cmd 이스케이프·설정 우선순위·경고), `python3 -m unittest discover -s task-token-report/tests`, 빌드·검증은 각 SKILL.md 검증 절.
+- 테스트: `node htmlfy/tests/test-skills-env.cjs`(공용 모듈: 임시 서버 안전 장치·cmd 이스케이프·설정 우선순위·경고), `node htmlfy/tests/test-shot.cjs`(shot.cjs 넘침·숨김 판정·외부 요청 차단), `python3 -m unittest discover -s task-token-report/tests`, 빌드·검증은 각 SKILL.md 검증 절.
 - `lm`·`lp`·`lpm`·`pm`은 [agent-skills-feature](https://github.com/yeonpm/agent-skills-feature)의 `etc/`로 옮겼다(2026-11-27). 특정 프로젝트·기능 전용 스킬은 그 저장소에 둔다.

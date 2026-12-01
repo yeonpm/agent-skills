@@ -60,13 +60,39 @@ function findOverflow(sel) {
     if (hasText(el) && cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) out.push(`말줄임 ${name(el)} "${txt}"`);
     if (hasText(el) && cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1) out.push(`줄 수 제한 ${name(el)} "${txt}"`);
   }
-  // 캡처 영역 밖으로 나간 글자: 보이는 텍스트 노드만 본다(스크린리더 전용 .sr처럼 clip·1px로 숨긴 글자는 제외)
+  // 캡처 영역 밖으로 나간 글자: 보이는 텍스트 노드만 본다(스크린리더 전용 .sr처럼 사실상 안 보이게 숨긴 글자는 제외).
+  // 숨김 판정은 좁게(2026-12-01 QA FAIL): 요소(또는 조상)가 "사실상 면적 0"으로 가려졌을 때만.
+  //   - display:none·visibility:hidden·opacity:0(dcfy .sr은 화면 밖 + opacity 0)
+  //   - clip이 면적 0인 사각형(예: rect(0 0 0 0))
+  //   - clip-path가 면적 0(inset(50%)·circle(0)·ellipse(0 0) 등)
+  //   - 자기 상자가 1px 이하이면서 overflow hidden·clip이거나 clip이 걸림(.sr 패턴)
+  //   둥근 카드 clip-path:inset(0 round 8px) 같은 일반 클립, display:contents(상자 0×0)는 숨김이 아니다.
+  function zeroClip(v) {
+    if (!v || v === 'auto') return false;
+    const m = v.match(/rect\(([^)]*)\)/);
+    if (!m) return false;
+    const n = m[1].split(/[\s,]+/).map((x) => (x === 'auto' ? null : parseFloat(x)));
+    const [t, r, b, l] = n;
+    return (t != null && b != null && b <= t) || (l != null && r != null && r <= l);
+  }
+  function zeroClipPath(v) {
+    if (!v || v === 'none') return false;
+    if (/^inset\(\s*50%/.test(v)) return true;
+    if (/^circle\(\s*0(px|%)?[\s)]/.test(v)) return true;
+    if (/^ellipse\(\s*0(px|%)?\s+0(px|%)?[\s)]/.test(v) || /^ellipse\(\s*0(px|%)?[\s)]/.test(v)) return true;
+    const poly = v.match(/^polygon\(([^)]*)\)/);
+    if (poly) { const pts = poly[1].split(',').map((p) => p.trim().replace(/^(nonzero|evenodd)\s*/, '')).filter(Boolean); return new Set(pts).size <= 1; }
+    return false;
+  }
   function hidden(el) {
     for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
       const cs = getComputedStyle(e);
-      if (cs.display === 'none' || cs.visibility === 'hidden' || (cs.clip && cs.clip !== 'auto') || (cs.clipPath && cs.clipPath !== 'none')) return true;
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return true;
+      if (zeroClip(cs.clip) || zeroClipPath(cs.clipPath)) return true;
+      if (cs.display === 'contents') continue; // 상자가 없어 크기 0×0 — 크기 검사 제외
       const r = e.getBoundingClientRect();
-      if (r.width <= 1 && r.height <= 1) return true;
+      const clipped = cs.overflowX === 'hidden' || cs.overflowX === 'clip' || cs.overflowY === 'hidden' || cs.overflowY === 'clip' || (cs.clip && cs.clip !== 'auto');
+      if (r.width <= 1 && r.height <= 1 && clipped) return true;
     }
     return false;
   }
@@ -92,7 +118,8 @@ async function shoot(opts) {
   const browser = given || await env.launchBrowser({ skill: 'htmlfy' });
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light' });
   const external = [], errors = [];
-  page.on('request', (r) => { const u = r.url(); if (!/^(file|data|blob|about):/.test(u) && !LOCAL.test(u)) external.push(u); });
+  // 외부 요청은 미리 끊고(2026-12-01 QA) 실패로도 판정한다 — 캡처 중 외부로 나가는 요청 0
+  await page.route('**/*', (route) => { const u = route.request().url(); if (/^(file|data|blob|about):/.test(u) || LOCAL.test(u)) return route.continue(); external.push(u); return route.abort(); });
   page.on('pageerror', (e) => errors.push(String(e)));
   try {
     await page.goto(url, { waitUntil: 'load' });

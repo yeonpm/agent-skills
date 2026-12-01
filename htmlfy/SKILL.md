@@ -63,6 +63,9 @@ description: 요청 내용(조사 정리, 기획·스펙 정의서, 전후 비�
 - **만들기**: `node ~/.claude/skills/htmlfy/scripts/shot.cjs <입력.html|http://127.0.0.1:포트/경로> <출력.png> [--selector <CSS>] [--width 390] [--height 844] [--scale 2] [--dark] [--hide <CSS>]`
   - 한 영역을 png로 저장한다. 저장하기 전에 이미지 안 글자 넘침을 검사하고, 넘치면 실패하며 파일을 남기지 않는다.
   - 검사 대상: 잘린 상자, 말줄임, 줄 수 제한, 캡처 영역 밖으로 나간 글자.
+  - 숨김 판정: 안 보이는 글자(스크린리더 전용: 1px 이하 상자 + clip, 면적 0 clip·clip-path, opacity 0)만 숨김으로 보고 건너뛴다. 둥근 카드의 일반 clip-path, display:contents 아래 글자는 검사한다.
+  - 외부 요청: 미리 끊고 실패로 처리한다.
+  - **검사하지 않음**: 글자끼리 겹침, 입력칸(input·textarea) 안 값 잘림. 이 둘은 캡처한 png를 눈으로 확인한다. lookfy 목업의 글자 겹침은 check-focus가 검사한다.
   - 입력은 HTML 파일과 로컬 주소(127.0.0.1·localhost)만 받는다. 앱 화면은 각 저장소 규칙대로 로컬에서 띄워 캡처한다(예: 메모리 모드).
   - 예시 생성기: `references/make-example-images.cjs`.
 - **규칙**

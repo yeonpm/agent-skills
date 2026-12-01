@@ -24,7 +24,8 @@ const env = require('./lib/skills-env.cjs');
     const external = [];
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', (e) => errors.push(String(e)));
-    page.on('request', (r) => { if (!/^(file|data|blob|about):/.test(r.url())) external.push(r.url()); });
+    // 외부 요청은 미리 끊고(2026-12-01 QA) 실패로도 판정한다
+    await page.route('**/*', (route) => { const u = route.request().url(); if (/^(file|data|blob|about):/.test(u)) return route.continue(); external.push(u); return route.abort(); });
     await page.goto(url, { waitUntil: 'load' });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     // 예시 이미지(2026-12-01 OPS-AGENCY-DECISION_DOC_SKILL-0014): 지연 로딩 이미지도 모두 불러와 깨진 이미지를 센다.
@@ -35,17 +36,19 @@ const env = require('./lib/skills-env.cjs');
       await Promise.all(imgs.map((i) => (i.complete ? null : new Promise((r) => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); setTimeout(r, 5000); }))));
       const broken = imgs.filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => (i.getAttribute('src') || '').slice(0, 120));
       const svgs = [...document.querySelectorAll('svg')].filter((s) => { const r = s.getBoundingClientRect(); return r.width >= 48 && r.height >= 48; }).length;
-      return { images: imgs.length, svgs, broken };
+      // HTML 목업(lookfy .fp-stage 안에 img·svg 없이 HTML로 그린 시안)도 시각 요소로 센다
+      const htmlMocks = [...document.querySelectorAll('.fp-stage')].filter((s) => !s.querySelector('img,svg')).length;
+      return { images: imgs.length, svgs, htmlMocks, broken };
     });
     if (vp.name === 'mobile') await page.screenshot({ path: shot, fullPage: false });
-    results.push({ viewport: vp.name, consoleErrors: errors, externalRequests: external, horizontalOverflowPx: overflow, images: img.images, inlineSvgs: img.svgs, brokenImages: img.broken });
+    results.push({ viewport: vp.name, consoleErrors: errors, externalRequests: external, horizontalOverflowPx: overflow, images: img.images, inlineSvgs: img.svgs, htmlMockups: img.htmlMocks, brokenImages: img.broken });
     await page.close();
   }
   await browser.close();
   const ok = results.every((r) => r.consoleErrors.length === 0 && r.externalRequests.length === 0 && r.horizontalOverflowPx <= 0 && r.brokenImages.length === 0);
-  const visuals = results[0].images + results[0].inlineSvgs;
+  const visuals = results[0].images + results[0].inlineSvgs + results[0].htmlMockups;
   const report = { ok, screenshot: shot, visuals, results };
-  if (!visuals) report.visualsNote = '예시 이미지·도식 0개 — 설명 대상의 화면·도식을 넣는다(이미지가 의미 없는 순수 텍스트 문서면 무시, SKILL.md 2절 예시 이미지)';
+  if (!visuals) report.visualsNote = '안내(실패 아님): 이미지·인라인 SVG(48px 이상)·HTML 목업(.fp-stage)이 0개다. 설명하는 화면·흐름이 있으면 캡처나 도식을 넣고, 승인 여부·글 시안처럼 이미지가 의미 없는 문서면 무시한다(htmlfy SKILL.md 2-2절)';
   console.log(JSON.stringify(report, null, 2));
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(2); });
