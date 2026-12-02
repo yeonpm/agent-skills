@@ -52,6 +52,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .b-low{background:var(--surface-2);color:var(--muted)}
 .b-rec{background:var(--rec-soft);color:var(--rec)}
 .b-done{background:var(--accent-soft);color:var(--accent)}
+/* 번호(index/total, 2026-12-02): 누르면 문서 정보·번호·질문을 복사 */
+.b-num{font:700 12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 9px;white-space:nowrap;cursor:copy}
+.b-num:hover{background:var(--accent);color:var(--surface)}
 .dec{margin:10px 0}
 .dec.answered{border-color:var(--accent)}
 .dec-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px}
@@ -295,7 +298,7 @@ function evItem(e){
 function renderResolved(d){
   var r = d.resolution, u = URG[d.urgency] || URG.normal, s = RES_ST[r.status] || RES_ST.decided;
   var h = '<article class="card dec resolved st-' + esc(r.status) + '" id="d-' + esc(d.id) + '" data-dec="' + esc(d.id) + '" data-resolved="' + esc(r.status) + '">';
-  h += '<div class="dec-head"><span class="badge b-id">' + esc(d.id) + '</span><span class="badge ' + u[1] + '">' + u[0] + '</span><span class="badge b-fix">확정</span><span class="badge ' + s[1] + '">' + s[0] + '</span>' +
+  h += '<div class="dec-head">' + numBtn(d) + '<span class="badge b-id">' + esc(d.id) + '</span><span class="badge ' + u[1] + '">' + u[0] + '</span><span class="badge b-fix">확정</span><span class="badge ' + s[1] + '">' + s[0] + '</span>' +
     (r.decided_at ? '<span class="sub">' + esc(r.decided_at) + '</span>' : '') + '</div>';
   h += '<div class="dec-title">' + esc(d.title) + '</div>';
   if (d.background) h += '<div class="kv chipkv"><span class="chip c-bg">배경</span><span class="kv-t">' + txt(d.background) + '</span></div>';
@@ -327,7 +330,7 @@ function renderDecision(d){
   if (isResolved(d)) return renderResolved(d);
   var u = URG[d.urgency] || URG.normal;
   var h = '<article class="card dec" id="d-' + esc(d.id) + '" data-dec="' + esc(d.id) + '">';
-  h += '<div class="dec-head"><span class="badge b-id">' + esc(d.id) + '</span><span class="badge ' + u[1] + '">' + u[0] + '</span><span class="badge b-done" hidden data-done>응답함</span></div>';
+  h += '<div class="dec-head">' + numBtn(d) + '<span class="badge b-id">' + esc(d.id) + '</span><span class="badge ' + u[1] + '">' + u[0] + '</span><span class="badge b-done" hidden data-done>응답함</span></div>';
   h += '<div class="dec-title">' + esc(d.title) + '</div>';
   if (d.background) h += '<div class="kv chipkv"><span class="chip c-bg">배경</span><span class="kv-t">' + txt(d.background) + '</span></div>';
   if (d.blocks) h += '<div class="kv chipkv"><span class="chip c-bl">막는 것</span><span class="kv-t">' + txt(d.blocks) + '</span></div>';
@@ -354,12 +357,39 @@ function renderDecision(d){
   return h + '</article>';
 }
 
+// 번호(index/total, 2026-12-02 사용자 지시 "각 질문 앞에 index/total을 붙여주고 누르면 문서 내용과 번호가 복사되게 해줘"):
+//   화면 순서(프로젝트별 묶음 순서) 기준 1..N, total은 확정 항목을 포함한 문서 전체 항목 수 — 확정이 늘어도 번호가 바뀌지 않는다.
+//   번호를 누를 때만 복사한다(선택·입력으로는 클립보드가 바뀌지 않음). 프롬프트·선택 상태에는 영향이 없다.
+var NUM = {}, TOTAL = 0;
+function projectOrder(decs){
+  var order = [], groups = {};
+  decs.forEach(function(d){ if(!groups[d.project]){ groups[d.project]=[]; order.push(d.project); } groups[d.project].push(d); });
+  return {order: order, groups: groups};
+}
+function numLabel(d){ return NUM[d.id] + '/' + TOTAL; }
+function numBtn(d){
+  return '<button type="button" class="b-num" data-copy-num="' + esc(d.id) + '" aria-label="' + esc('결정 ' + NUM[d.id] + '/' + TOTAL + ' 정보 복사: ' + oneLine(d.title)) + '" title="누르면 문서 정보·번호·질문을 복사합니다">' + esc(numLabel(d)) + '</button>';
+}
+function clip(t, n){ t = oneLine(t); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function numText(id){
+  var d = decById(id); if (!d) return '';
+  var out = [(meta.title || '결정 문서') + (meta.date ? ' · ' + meta.date : '')];
+  out.push('문서: ' + (meta.docPath || '-') + (meta.taskId ? ' (작업 ' + meta.taskId + ')' : ''));
+  if (/^https?:$/.test(location.protocol)) out.push('주소: ' + location.origin + location.pathname + '#d-' + encodeURIComponent(d.id));
+  out.push('[' + numLabel(d) + '] ' + d.id + ' · ' + projName(d.project) + '·' + oneLine(d.title));
+  if (d.background) out.push('배경: ' + clip(d.background, 160));
+  if (d.question) out.push('질문: ' + oneLine(d.question));
+  if (isResolved(d)) out.push('상태: 확정(' + (RES_ST[d.resolution.status] || RES_ST.decided)[0] + ')');
+  return out.join('\n');
+}
+
 function render(){
   var decs = D.decisions || [];
   var resolved = decs.filter(isResolved), open = openDecs();
   var urgent = open.filter(function(d){ return d.urgency === 'high'; });
-  var order = [], groups = {};
-  decs.forEach(function(d){ if(!groups[d.project]){ groups[d.project]=[]; order.push(d.project); } groups[d.project].push(d); });
+  var po = projectOrder(decs), order = po.order, groups = po.groups;
+  NUM = {}; TOTAL = 0;
+  order.forEach(function(p){ groups[p].forEach(function(d){ NUM[d.id] = ++TOTAL; }); });
   var h = '<header><h1>' + esc(meta.title || '결정 문서') + '</h1><div class="sub">작성 ' + esc(meta.createdAt || meta.date || '') + ' · 작업 ' + esc(meta.taskId || '-') + '</div></header>';
   h += '<h2>핵심 요약</h2><section class="card summary">';
   var cnt = function(st){ return resolved.filter(function(d){ return d.resolution.status === st; }).length; };
@@ -476,17 +506,26 @@ function fallbackCopy(text){
   document.body.removeChild(ta);
   return ok;
 }
+function copyText(text, done){
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(fallbackCopy(text)); });
+  } else done(fallbackCopy(text));
+}
 function copyPrompt(){
-  var text = buildPrompt();
-  var done = function(ok){
+  copyText(buildPrompt(), function(ok){
     if (ok) { lastCopied = new Date().toLocaleTimeString('ko-KR', {hour12:false}); toast('프롬프트를 클립보드에 복사했습니다'); }
     else toast('복사 실패 — 프롬프트를 직접 선택해 복사하세요', true);
     document.documentElement.setAttribute('data-copy-state', ok ? 'ok' : 'fail');
     syncUI();
-  };
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(fallbackCopy(text)); });
-  } else done(fallbackCopy(text));
+  });
+}
+function copyNum(id){
+  var d = decById(id); if (!d) return;
+  copyText(numText(id), function(ok){
+    if (ok) toast(numLabel(d) + ' 번호와 문서 정보를 복사했습니다');
+    else toast('복사 실패 — 번호와 제목을 직접 선택해 복사하세요', true);
+    document.documentElement.setAttribute('data-num-copy-state', ok ? 'ok' : 'fail');
+  });
 }
 
 // 직접 입력 입력칸을 누르거나 타이핑하면 '직접 입력'이 자동 선택된다(값은 다른 선택지로 바꿔도 남고 프롬프트에는 선택 때만 들어간다).
@@ -552,6 +591,11 @@ app.addEventListener('click', function(e){
     var inp = document.querySelector('#d-' + CSS.escape(id) + ' input[data-kind=custom]'); if (inp) inp.focus();
   }
 });
+// 번호 버튼: 누를 때만 복사(버튼이라 Enter·Space로도 동작). 선택 상태는 바꾸지 않는다.
+app.addEventListener('click', function(e){
+  var b = e.target && e.target.closest ? e.target.closest('[data-copy-num]') : null; if (!b) return;
+  e.preventDefault(); copyNum(b.getAttribute('data-copy-num'));
+});
 // 이미지 확대: 확대 버튼은 선택지 label 밖에 있어 눌러도 선택은 바뀌지 않는다.
 var zoom = document.getElementById('zoom');
 app.addEventListener('click', function(e){
@@ -595,7 +639,7 @@ setPanel(wasOpen);
 fitPanel();
 if (window.ResizeObserver) new ResizeObserver(fitPanel).observe(document.getElementById('panel'));
 else window.addEventListener('resize', fitPanel);
-window.__decisionDoc = { buildPrompt: buildPrompt, storageKey: KEY };
+window.__decisionDoc = { buildPrompt: buildPrompt, storageKey: KEY, numText: numText, total: function(){ return TOTAL; } };
 })();
 </script>
 </body>

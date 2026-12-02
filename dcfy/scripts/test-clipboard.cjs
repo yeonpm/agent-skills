@@ -4,6 +4,7 @@
 // 사용: node test-clipboard.cjs <허브 URL | 문서.html 경로>
 //   허브 URL 예: http://127.0.0.1:8080/f/<project-id>/docs/reports/decisions/....html
 //   파일 경로를 주면 그 폴더를 임시 로컬 http 서버(127.0.0.1, 빈 포트)로 서빙해 보안 컨텍스트에서 시험하고 끝나면 닫는다(허브 없어도 됨).
+// 번호(2026-12-02): 모든 항목 앞 index/total 버튼(1..N/N), 포커스만으로 복사 안 됨, Enter·클릭 시 문서 정보·번호·ID·제목 복사(선택·프롬프트 불변), 확정 항목·execCommand 폴백 포함.
 // 시나리오: ① 라디오 클릭 ② 메모 입력 ③ 체크박스 ④ 추천안 일괄 선택(각각 600ms 뒤에도 클립보드 불변 → '복사' 클릭 시 프롬프트와 일치) ⑤ 자동 복사 토글 부재·옛 저장 키 무시 ⑥ navigator.clipboard 실패 시 execCommand 폴백.
 // 확정 항목(resolution)이 있으면: 입력 비활성(없음)·프롬프트 제외·추천 일괄 제외·localStorage 복원 제외도 확인한다(2026-11-20).
 // 끝나면 localStorage를 지워 사용자의 선택에 영향을 주지 않는다(헤드리스 프로필은 매번 새로 만든다).
@@ -56,6 +57,28 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     return ok;
   }
 
+  // 번호 버튼 복사: 클립보드 = numText(id), 번호·ID·제목·문서 경로 포함, 토스트, 프롬프트·선택 저장값 불변
+  async function numCopy(pg, name, nth, how) {
+    const b = pg.locator('.dec button.b-num').nth(nth);
+    const id = await b.getAttribute('data-copy-num');
+    const before = await pg.evaluate(() => ({ prompt: document.getElementById('prompt').textContent, store: localStorage.getItem(window.__decisionDoc.storageKey) }));
+    if (how === 'key') { await b.focus(); await b.press('Enter'); } else await b.click();
+    await sleep(200);
+    const r = await pg.evaluate((i) => ({
+      want: window.__decisionDoc.numText(i),
+      state: document.documentElement.getAttribute('data-num-copy-state'),
+      toast: document.getElementById('toast').textContent,
+      prompt: document.getElementById('prompt').textContent,
+      store: localStorage.getItem(window.__decisionDoc.storageKey),
+      title: document.querySelector('#d-' + CSS.escape(i) + ' .dec-title').textContent.replace(/\s+/g, ' ').trim(),
+      label: document.querySelector('#d-' + CSS.escape(i) + ' button.b-num').textContent,
+      docPath: (document.querySelector('footer.meta code') || {}).textContent || '',
+    }), id);
+    const clipText = await pg.evaluate(() => navigator.clipboard.readText());
+    const ok = clipText === r.want && r.state === 'ok' && clipText.includes('[' + r.label + '] ' + id) && clipText.includes(r.title) && (!r.docPath || clipText.includes(r.docPath)) && /번호와 문서 정보를 복사/.test(r.toast) && r.prompt === before.prompt && r.store === before.store;
+    results.push({ step: name, ok, id, label: r.label, lines: clipText.split('\n').length, firstLine: clipText.split('\n')[0], promptUnchanged: r.prompt === before.prompt, selectionUnchanged: r.store === before.store });
+  }
+
   // ---- 기본 경로: navigator.clipboard ----
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
@@ -101,6 +124,28 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await resolvedExcluded('resolved-not-restored');
     results[results.length - 1].ok = results[results.length - 1].ok && !leftover;
     results[results.length - 1].storageLeftover = leftover;
+  }
+
+  // 번호(index/total, 2026-12-02): 모든 항목에 1..N/N 번호 버튼, 포커스만으로는 복사 안 됨, Enter·클릭 시 문서 정보·번호·ID·제목 복사, 선택·프롬프트 불변
+  const nums = await page.evaluate(() => {
+    const decs = [...document.querySelectorAll('.dec')];
+    const btns = decs.map((d) => d.querySelector('.dec-head > button.b-num[data-copy-num]'));
+    const labels = btns.map((b) => (b ? b.textContent.trim() : ''));
+    const total = decs.length;
+    const seqOk = labels.every((l, i) => l === (i + 1) + '/' + total);
+    const a11y = btns.every((b, i) => b && b.type === 'button' && b.getAttribute('data-copy-num') === decs[i].getAttribute('data-dec') && (b.getAttribute('aria-label') || '').includes(labels[i]));
+    return { total, docTotal: window.__decisionDoc.total(), seqOk, a11y, first: labels[0], last: labels[labels.length - 1] };
+  });
+  results.push({ step: 'num-index-total', ok: nums.total > 0 && nums.total === nums.docTotal && nums.seqOk && nums.a11y, ...nums });
+  await noAuto(page, 'num-focus-no-copy', () => page.locator('.dec button.b-num').first().focus());
+  await numCopy(page, 'num-enter-copies-doc-info', 0, 'key');
+  await page.evaluate(() => document.documentElement.removeAttribute('data-num-copy-state'));
+  await numCopy(page, 'num-click-copies-last', nums.total - 1, 'click');
+  if (resolvedIds.length) {
+    const ri = await page.evaluate((id) => [...document.querySelectorAll('.dec')].findIndex((d) => d.getAttribute('data-dec') === id), resolvedIds[0]);
+    await numCopy(page, 'num-copy-resolved', ri, 'click');
+    const st = await page.evaluate(() => navigator.clipboard.readText());
+    results[results.length - 1].ok = results[results.length - 1].ok && /상태: 확정\(/.test(st);
   }
 
   // 자동 복사 토글 부재 + 옛 저장 키가 남아 있어도 자동 복사 안 됨
@@ -219,6 +264,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page2.reload({ waitUntil: 'load' });
   await page2.locator('.dec input[type=radio][data-kind=choice]').nth(1).locator('xpath=ancestor::label[1]').click();
   await check(page2, 'fallback-execCommand-manual-copy');
+  await numCopy(page2, 'fallback-execCommand-num-copy', 0, 'click');
   await page2.evaluate(() => { try { localStorage.clear(); } catch {} });
   await ctx2.close();
 
