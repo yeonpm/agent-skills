@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#f6f7f9;--surface:#fff;--surface-2:#f0f2f5;--text:#1f2937;--muted:#5b6472;--line:#dde1e7;
-  --accent:#2563eb;--accent-soft:#e0eaff;--rec:#0f7b4f;--rec-soft:#dcf5e8;--urgent:#b42318;--urgent-soft:#fde4e1;
+  --accent:#2563eb;--accent-soft:#e0eaff;--accent-strong:#1d4ed8;--rec:#0f7b4f;--rec-soft:#dcf5e8;--urgent:#b42318;--urgent-soft:#fde4e1;
   --warn:#8a5a00;--warn-soft:#fff1cc;--sel:#eef4ff;--shadow:0 1px 2px rgba(0,0,0,.06);
   --panel-bg:rgba(255,255,255,.97);
   --bg-chip-bg:#e0eaff;--bg-chip-bd:#93b4f5;--bg-chip-fg:#1e3a8a;
@@ -17,7 +17,7 @@
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#111418;--surface:#1a1f26;--surface-2:#222833;--text:#e5e9ef;--muted:#9aa4b2;--line:#2e3642;
-  --accent:#7aa2ff;--accent-soft:#1d2b4d;--rec:#4fd39a;--rec-soft:#123326;--urgent:#ff8a7a;--urgent-soft:#3d1a16;
+  --accent:#7aa2ff;--accent-soft:#1d2b4d;--accent-strong:#7aa2ff;--rec:#4fd39a;--rec-soft:#123326;--urgent:#ff8a7a;--urgent-soft:#3d1a16;
   --warn:#f5c35b;--warn-soft:#3a2d0c;--sel:#1b2740;--shadow:none;--panel-bg:rgba(26,31,38,.97);
   --bg-chip-bg:#1d2b4d;--bg-chip-bd:#3f5c9e;--bg-chip-fg:#c3d5ff;
   --bl-chip-bg:#3d2410;--bl-chip-bd:#8a5226;--bl-chip-fg:#ffcfa3;
@@ -51,10 +51,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .b-normal{background:var(--warn-soft);color:var(--warn)}
 .b-low{background:var(--surface-2);color:var(--muted)}
 .b-rec{background:var(--rec-soft);color:var(--rec)}
-.b-done{background:var(--accent-soft);color:var(--accent)}
+.b-done{background:var(--accent-soft);color:var(--accent-strong)}
 /* 번호(index/total, 2026-12-02): 누르면 문서 정보·번호·질문을 복사 */
-.b-num{font:700 12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 9px;white-space:nowrap;cursor:copy}
-.b-num:hover{background:var(--accent);color:var(--surface)}
+/* 글자색 --accent-strong: 라이트에서 --accent-soft 위 대비 AA(4.5:1) 이상(2026-12-02 QA N1) */
+.b-num{font:700 12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--accent-strong);background:var(--accent-soft);color:var(--accent-strong);border-radius:999px;padding:2px 9px;white-space:nowrap;cursor:copy}
+.b-num:hover{background:var(--accent-strong);color:var(--surface)}
 .dec{margin:10px 0}
 .dec.answered{border-color:var(--accent)}
 .dec-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px}
