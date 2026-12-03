@@ -46,6 +46,18 @@ description: 요청 내용(조사 정리, 기획·스펙 정의서, 전후 비�
 - 모든 htmlfy 문서 head에 `assets/favicon.svg`를 인라인 data URI(`<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,...">`, URL 인코딩)로 넣는다(단독 실행 유지). 문서 자체에 다른 favicon이 필요한 시안 문서는 예외로 한다.
 - 비밀값·토큰·개인정보를 넣지 않는다.
 - 문서 하단에 작성일, 작업 ID, 원본 경로를 적는다.
+- **제목 복사**(사용자 지시 2026-12-03 "htmlfy의 문서 제목 클릭 및 제목 옆에 복사 버튼을 둬서 어떤 문서인지 파일명과 문서 제목이 복사되게 해줘", OPS-AGENCY-HTMLFY_SKILL-0001): 모든 htmlfy 문서는 제목(h1) 옆에 복사 버튼을 둔다. 손으로 쓴 문서도 저장한 뒤 아래 한 줄로 부품을 넣는다(여러 번 실행해도 하나만 남고, 부품이 바뀌면 다시 실행해 갱신).
+  ```bash
+  node ~/.claude/skills/htmlfy/scripts/add-title-copy.cjs <문서.html> --path <저장소 안 경로> --repo <저장소 이름>
+  ```
+  - 부품 원본: `assets/title-copy.css`·`assets/title-copy.js`. 문서 head에 표시 주석 `<!-- htmlfy:title-copy:start/end -->`로 인라인되고 `<meta name="htmlfy-path">`·`<meta name="htmlfy-repo">`가 들어간다. 제목은 첫 `h1`(또는 `data-hf-title`이 붙은 요소)이다.
+  - 제목을 누르거나 버튼을 누를 때만(클릭·Enter·Space) 복사한다. 복사 내용:
+    - 1줄: 문서 제목
+    - 2줄: `문서: <저장소> <경로>`(meta가 없으면 파일 이름만)
+    - 3줄: `주소: <허브 URL>`(http·https로 열었을 때만)
+  - 제목 글자 선택을 막지 않는다: 드래그(누른 곳에서 5px 넘게 움직임), 두 번·세 번 누르기(단어·줄 선택), 제목 안 선택 글자가 있으면 복사하지 않는다. 한 번 누르기는 280ms 기다렸다가 복사해 두 번 누르기와 구분한다. 제목은 heading 그대로 두고(포커스 대상 아님), 키보드 사용자는 버튼(접근성 라벨 "문서 제목과 파일 경로 복사")으로 복사한다.
+  - 성공·실패 토스트(role=status)를 띄우고, `navigator.clipboard`가 안 되면 execCommand로 다시 시도한다. 색은 부품 전용 토큰(`--hf-tc-*`)이라 문서 토큰과 겹치지 않는다.
+  - 검사: verify가 `titleCopy`(버튼·제목 옆·경로 meta)를 보고한다(없으면 안내만). 동작은 `node ~/.claude/skills/htmlfy/tests/test-title-copy.cjs <문서.html>`로 확인한다(포커스만으로 복사 안 됨, 클릭·Enter·Space·제목 누르기 복사, 드래그·두 번 누르기 복사 안 됨, 폴백, 1280·390 × 라이트·다크 넘침 0·대비 AA).
 
 ## 2-1. 시안 문서 → lookfy 스킬
 디자인 시안·목업을 보여 주는 문서는 **lookfy 스킬**(`~/.claude/skills/lookfy/SKILL.md`)을 따른다. 시안 규칙(개수 그대로·기본 30, 서로 다른 방향, 핵심 요약·비교표·현재안·시안 카드·봐야 할 포인트, 포인트 버튼은 필요한 경우만, 카드별 선택 버튼+의견 입력, 하단 프롬프트 실시간 작성·복사 버튼, 라운드 2 반영표·조합 분석, 넘침 0)과 부품(`lookfy/assets/focus-points.*`, `lookfy/assets/mockup-picker.*`)·검사 스크립트의 원본은 그 스킬 한 곳이며 여기에 복제하지 않는다. htmlfy 문서 안에 시안 비교가 일부 들어가는 경우에도 그 부분은 lookfy 규칙과 부품을 쓴다.
