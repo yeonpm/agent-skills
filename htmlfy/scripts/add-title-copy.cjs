@@ -15,15 +15,12 @@ if (!file || !fs.existsSync(file)) {
   console.error('usage: node add-title-copy.cjs <doc.html> --path <repo-relative path> [--repo <name>]');
   process.exit(2);
 }
-const assets = path.join(__dirname, '..', 'assets');
-const css = fs.readFileSync(path.join(assets, 'title-copy.css'), 'utf8').trim();
-const js = fs.readFileSync(path.join(assets, 'title-copy.js'), 'utf8').trim();
-const START = '<!-- htmlfy:title-copy:start -->';
-const END = '<!-- htmlfy:title-copy:end -->';
-const block = `${START}\n<style>\n${css}\n</style>\n<script>\n${js}\n</script>\n${END}`;
+const tc = require('./lib/title-copy.cjs');
+const { START, END } = tc;
+const block = tc.block();
 
 let html = fs.readFileSync(file, 'utf8');
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const esc = tc.esc;
 function setMeta(name, value) {
   if (value === undefined) return;
   const tag = `<meta name="${name}" content="${esc(value)}">`;

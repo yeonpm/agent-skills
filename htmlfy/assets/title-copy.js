@@ -1,5 +1,5 @@
 /* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001, 사용자 지시 2026-12-03 "htmlfy의 문서 제목 클릭 및 제목 옆에 복사 버튼을 둬서
-   어떤 문서인지 파일명과 문서 제목이 복사되게 해줘"). 원본은 이 파일 — 문서에는 scripts/add-title-copy.cjs가 인라인으로 넣는다.
+   어떤 문서인지 파일명과 문서 제목이 복사되게 해줘"). 원본은 이 파일 — htmlfy는 scripts/add-title-copy.cjs, lookfy·dcfy는 build가 인라인으로 넣는다.
    - 첫 h1(또는 [data-hf-title])을 제목으로 쓰고, 그 옆에 복사 버튼을 붙인다.
    - 제목을 누르거나 버튼을 누를 때만(클릭·Enter·Space) 복사한다. 드래그·두 번 누르기로 글자를 고른 경우에는 복사하지 않는다.
    - 복사 내용: 제목 / 문서: <저장소> <경로> / 주소: <URL>(http·https로 열었을 때만).

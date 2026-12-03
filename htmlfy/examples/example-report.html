@@ -33,23 +33,24 @@ footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
 <meta name="htmlfy-repo" content="agent-skills">
 <!-- htmlfy:title-copy:start -->
 <style>
-/* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001). 원본은 이 파일 — 문서에는 scripts/add-title-copy.cjs가 인라인으로 넣는다.
+/* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001). 원본은 이 파일 — htmlfy는 scripts/add-title-copy.cjs, lookfy·dcfy는 build가 인라인으로 넣는다(scripts/lib/title-copy.cjs).
+   토스트는 화면 위쪽에 띄운다(lookfy·dcfy 하단 프롬프트 패널·#toast와 겹치지 않게).
    색은 부품 전용 토큰(문서 토큰과 이름이 겹치지 않게 --hf-tc-*). 대비(tests/test-title-copy.cjs 실측): 버튼 라이트 6.7·다크 9.85, 토스트 14.7·15.2, 오류 토스트 6.57·9.09. */
 :root{--hf-tc-fg:#1d4ed8;--hf-tc-bg:#e0eaff;--hf-tc-hover-fg:#fff;--hf-tc-toast-bg:#1f2937;--hf-tc-toast-fg:#fff;--hf-tc-err-bg:#b42318;--hf-tc-err-fg:#fff}
 @media (prefers-color-scheme:dark){:root{--hf-tc-fg:#9cbcff;--hf-tc-bg:#1d2b4d;--hf-tc-hover-fg:#0b1220;--hf-tc-toast-bg:#e5e9ef;--hf-tc-toast-fg:#111418;--hf-tc-err-bg:#ffb4a8;--hf-tc-err-fg:#3d1a16}}
-.hf-tc-row{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
-.hf-tc-row>h1{flex:1 1 auto;min-width:0;cursor:copy}
+.hf-tc-row{display:flex;align-items:flex-start;gap:8px}
+.hf-tc-row>h1{flex:1 1 0%;min-width:0;cursor:copy}
 .hf-tc-btn{flex:0 0 auto;margin-top:.2em;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--hf-tc-fg);background:var(--hf-tc-bg);border:1px solid var(--hf-tc-fg);border-radius:999px;padding:3px 10px;cursor:copy;white-space:nowrap}
 .hf-tc-btn:hover{background:var(--hf-tc-fg);color:var(--hf-tc-hover-fg)}
 .hf-tc-btn:focus-visible{outline:2px solid var(--hf-tc-fg);outline-offset:2px}
-.hf-tc-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);max-width:calc(100vw - 32px);background:var(--hf-tc-toast-bg);color:var(--hf-tc-toast-fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:9px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:2147483000;overflow-wrap:anywhere}
+.hf-tc-toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);max-width:calc(100vw - 32px);background:var(--hf-tc-toast-bg);color:var(--hf-tc-toast-fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:9px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:2147483000;overflow-wrap:anywhere}
 .hf-tc-toast.show{opacity:1;transform:translate(-50%,0)}
 .hf-tc-toast.err{background:var(--hf-tc-err-bg);color:var(--hf-tc-err-fg)}
 .hf-tc-sr{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip:rect(0 0 0 0)}
 </style>
 <script>
 /* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001, 사용자 지시 2026-12-03 "htmlfy의 문서 제목 클릭 및 제목 옆에 복사 버튼을 둬서
-   어떤 문서인지 파일명과 문서 제목이 복사되게 해줘"). 원본은 이 파일 — 문서에는 scripts/add-title-copy.cjs가 인라인으로 넣는다.
+   어떤 문서인지 파일명과 문서 제목이 복사되게 해줘"). 원본은 이 파일 — htmlfy는 scripts/add-title-copy.cjs, lookfy·dcfy는 build가 인라인으로 넣는다.
    - 첫 h1(또는 [data-hf-title])을 제목으로 쓰고, 그 옆에 복사 버튼을 붙인다.
    - 제목을 누르거나 버튼을 누를 때만(클릭·Enter·Space) 복사한다. 드래그·두 번 누르기로 글자를 고른 경우에는 복사하지 않는다.
    - 복사 내용: 제목 / 문서: <저장소> <경로> / 주소: <URL>(http·https로 열었을 때만).
