@@ -245,6 +245,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await check(page, 'apply-recommended-manual-copy');
   await resolvedExcluded('resolved-excluded-from-recommended');
 
+  // 제목 복사(OPS-AGENCY-HTMLFY_SKILL-0001, htmlfy·lookfy·dcfy 공용 부품): 제목 옆 버튼을 누르면 제목·경로가 복사되고 프롬프트·선택 저장값은 그대로
+  {
+    const snap = () => page.evaluate(() => ({ prompt: document.getElementById('prompt').textContent, store: JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])) }));
+    const b0 = await snap();
+    await page.click('[data-hf-tc-btn]');
+    await sleep(250);
+    const r = await page.evaluate(async () => ({ clip: await navigator.clipboard.readText(), want: window.__htmlfyTitleCopy ? window.__htmlfyTitleCopy.text() : null, title: (document.querySelector('h1') || {}).textContent || '', state: document.documentElement.getAttribute('data-hf-tc-state') }));
+    const b1 = await snap();
+    results.push(Object.assign({ step: 'title-copy-coexists', ok: !!r.want && r.clip === r.want && r.clip.startsWith(r.title.trim()) && /\n문서: /.test(r.clip) && r.state === 'ok' && b0.prompt === b1.prompt && b0.store === b1.store }, { firstLines: r.clip.split('\n').slice(0, 2), promptUnchanged: b0.prompt === b1.prompt, storageUnchanged: b0.store === b1.store }));
+  }
   // 선택 유지(localStorage) 확인: 새로고침 후 같은 프롬프트
   const before = await page.locator('#prompt').textContent();
   await page.reload({ waitUntil: 'load' });

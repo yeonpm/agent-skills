@@ -235,7 +235,11 @@ const svg = fs.readFileSync(path.join(SKILL, 'assets/favicon.svg'), 'utf8').trim
 const favicon = 'data:image/svg+xml,' + encodeURIComponent(svg);
 const json = JSON.stringify(data).replace(/</g, '\\u003c');
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001, htmlfy·lookfy와 같은 htmlfy/assets/title-copy.*): 제목·저장소 안 경로·허브 URL 복사
+const titleCopy = require(path.join(__dirname, '..', '..', 'htmlfy', 'scripts', 'lib', 'title-copy.cjs'));
+const tcLoc = titleCopy.locate(out);
 const html = tpl
+  .replace('__TITLE_COPY__', () => titleCopy.metas(tcLoc) + '\n' + titleCopy.block())
   .replace('__TITLE__', () => esc(meta.title))
   .replace('__FAVICON__', () => favicon)
   .replace('__DATA__', () => json);
