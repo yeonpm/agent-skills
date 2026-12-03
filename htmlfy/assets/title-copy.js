@@ -1,0 +1,115 @@
+/* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001, 사용자 지시 2026-12-03 "htmlfy의 문서 제목 클릭 및 제목 옆에 복사 버튼을 둬서
+   어떤 문서인지 파일명과 문서 제목이 복사되게 해줘"). 원본은 이 파일 — 문서에는 scripts/add-title-copy.cjs가 인라인으로 넣는다.
+   - 첫 h1(또는 [data-hf-title])을 제목으로 쓰고, 그 옆에 복사 버튼을 붙인다.
+   - 제목을 누르거나 버튼을 누를 때만(클릭·Enter·Space) 복사한다. 드래그·두 번 누르기로 글자를 고른 경우에는 복사하지 않는다.
+   - 복사 내용: 제목 / 문서: <저장소> <경로> / 주소: <URL>(http·https로 열었을 때만).
+     경로는 <meta name="htmlfy-path">, 저장소 이름은 <meta name="htmlfy-repo">(선택). meta가 없으면 파일 이름만 쓴다.
+   - navigator.clipboard가 안 되면 execCommand('copy')로 다시 시도하고, 성공·실패를 토스트로 알린다. */
+(function () {
+  'use strict';
+  var TEXT = {
+    button: '복사',
+    label: '문서 제목과 파일 경로 복사',
+    ok: '문서 제목과 파일 경로를 복사했습니다',
+    fail: '복사 실패 — 제목과 경로를 직접 선택해 복사하세요'
+  };
+  var DRAG_PX = 5;
+  var DBL_MS = 280;
+  function meta(name) {
+    var m = document.querySelector('meta[name="' + name + '"]');
+    return m ? (m.getAttribute('content') || '').trim() : '';
+  }
+  function fileName() {
+    var p = decodeURIComponent(location.pathname || '');
+    return p.slice(p.lastIndexOf('/') + 1) || p;
+  }
+  function init() {
+    var h1 = document.querySelector('[data-hf-title]') || document.querySelector('h1');
+    if (!h1 || h1.getAttribute('data-hf-tc') === 'on') return;
+    h1.setAttribute('data-hf-tc', 'on');
+    var row = h1.parentNode;
+    if (!row.classList || !row.classList.contains('hf-tc-row')) {
+      row = document.createElement('div');
+      row.className = 'hf-tc-row';
+      h1.parentNode.insertBefore(row, h1);
+      row.appendChild(h1);
+    }
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'hf-tc-btn';
+    btn.textContent = TEXT.button;
+    btn.setAttribute('aria-label', TEXT.label);
+    btn.title = TEXT.label;
+    btn.setAttribute('data-hf-tc-btn', '');
+    row.appendChild(btn);
+    var toastEl = document.createElement('div');
+    toastEl.className = 'hf-tc-toast';
+    toastEl.setAttribute('role', 'status');
+    toastEl.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toastEl);
+    var timer;
+    function toast(msg, err) {
+      toastEl.textContent = msg;
+      toastEl.classList.toggle('err', !!err);
+      toastEl.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
+    }
+    function titleText() {
+      return (h1.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+    function copyText() {
+      var path = meta('htmlfy-path');
+      var repo = meta('htmlfy-repo');
+      var out = [titleText()];
+      out.push('문서: ' + (path ? (repo ? repo + ' ' : '') + path : fileName()));
+      if (/^https?:$/.test(location.protocol)) out.push('주소: ' + location.origin + location.pathname);
+      return out.join('\n');
+    }
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.className = 'hf-tc-sr';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+    function done(ok) {
+      document.documentElement.setAttribute('data-hf-tc-state', ok ? 'ok' : 'fail');
+      if (ok) toast(TEXT.ok); else toast(TEXT.fail, true);
+    }
+    function copy() {
+      var text = copyText();
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
+      } else done(fallbackCopy(text));
+    }
+    // 버튼: <button>이라 클릭·Enter·Space 모두 click 이벤트로 온다
+    btn.addEventListener('click', function (e) { e.preventDefault(); copy(); });
+    // 제목: 글자 고르기를 방해하지 않게, 눌렀다 뗀 위치가 DRAG_PX 넘게 움직였거나(드래그),
+    // 두 번·세 번 누르기(단어·줄 선택)거나, 제목 안에 선택된 글자가 있으면 복사하지 않는다.
+    // 한 번 누르기는 DBL_MS 기다렸다가 복사한다: 그 사이 두 번째 누르기(단어 선택)가 오면 취소한다.
+    var down = null;
+    var pending = null;
+    function selectedInTitle() {
+      var sel = window.getSelection && window.getSelection();
+      return !!(sel && !sel.isCollapsed && sel.toString().trim() && sel.containsNode(h1, true));
+    }
+    h1.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
+    h1.addEventListener('click', function (e) {
+      var start = down; down = null;
+      clearTimeout(pending); pending = null;
+      if (e.detail > 1) return;
+      if (start && (Math.abs(e.clientX - start.x) > DRAG_PX || Math.abs(e.clientY - start.y) > DRAG_PX)) return;
+      if (selectedInTitle()) return;
+      pending = setTimeout(function () { pending = null; if (!selectedInTitle()) copy(); }, DBL_MS);
+    });
+    window.__htmlfyTitleCopy = { text: copyText, copy: copy };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

@@ -40,8 +40,14 @@ const env = require('./lib/skills-env.cjs');
       const htmlMocks = [...document.querySelectorAll('.fp-stage')].filter((s) => !s.querySelector('img,svg')).length;
       return { images: imgs.length, svgs, htmlMocks, broken };
     });
+    // 제목 복사 부품(2026-12-03 OPS-AGENCY-HTMLFY_SKILL-0001): 버튼·제목 줄·경로 meta가 있는지. 없으면 실패가 아닌 안내(titleCopyNote).
+    const titleCopy = await page.evaluate(() => {
+      const btn = document.querySelector('[data-hf-tc-btn]');
+      const h1 = document.querySelector('[data-hf-title]') || document.querySelector('h1');
+      return { button: !!btn, nextToTitle: !!(btn && h1 && btn.parentNode === h1.parentNode), pathMeta: !!document.querySelector('meta[name="htmlfy-path"]') };
+    });
     if (vp.name === 'mobile') await page.screenshot({ path: shot, fullPage: false });
-    results.push({ viewport: vp.name, consoleErrors: errors, externalRequests: external, horizontalOverflowPx: overflow, images: img.images, inlineSvgs: img.svgs, htmlMockups: img.htmlMocks, brokenImages: img.broken });
+    results.push({ viewport: vp.name, consoleErrors: errors, externalRequests: external, horizontalOverflowPx: overflow, images: img.images, inlineSvgs: img.svgs, htmlMockups: img.htmlMocks, brokenImages: img.broken, titleCopy });
     await page.close();
   }
   await browser.close();
@@ -49,6 +55,9 @@ const env = require('./lib/skills-env.cjs');
   const visuals = results[0].images + results[0].inlineSvgs + results[0].htmlMockups;
   const report = { ok, screenshot: shot, visuals, results };
   if (!visuals) report.visualsNote = '안내(실패 아님): 이미지·인라인 SVG(48px 이상)·HTML 목업(.fp-stage)이 0개다. 설명하는 화면·흐름이 있으면 캡처나 도식을 넣고, 승인 여부·글 시안처럼 이미지가 의미 없는 문서면 무시한다(htmlfy SKILL.md 2-2절)';
+  const tc = results[0].titleCopy;
+  report.titleCopy = tc.button && tc.nextToTitle && tc.pathMeta;
+  if (!report.titleCopy) report.titleCopyNote = '안내(실패 아님): 제목 복사 부품이 없거나 경로 meta가 없다. htmlfy 문서는 node <htmlfy>/scripts/add-title-copy.cjs <문서.html> --path <저장소 안 경로> --repo <저장소>로 넣는다(SKILL.md 2절). dcfy·lookfy 문서는 해당 없음';
   console.log(JSON.stringify(report, null, 2));
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(2); });
