@@ -1,5 +1,6 @@
 /* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001). 원본은 이 파일 — htmlfy는 scripts/add-title-copy.cjs, lookfy·dcfy는 build가 인라인으로 넣는다(scripts/lib/title-copy.cjs).
-   토스트는 화면 위쪽에 띄운다(lookfy·dcfy 하단 프롬프트 패널·#toast와 겹치지 않게).
+   토스트는 제목 줄 바로 아래(버튼 쪽 끝 정렬)에 띄워 제목 글자를 가리지 않는다. 제목이 화면 위로 지나갔으면 화면 위쪽,
+   아래 공간이 없으면 제목 위로 옮긴다(위치는 title-copy.js place()). lookfy·dcfy 하단 프롬프트 패널·#toast(화면 아래)와 겹치지 않는다.
    색은 부품 전용 토큰(문서 토큰과 이름이 겹치지 않게 --hf-tc-*). 대비(tests/test-title-copy.cjs 실측): 버튼 라이트 6.7·다크 9.85, 토스트 14.7·15.2, 오류 토스트 6.57·9.09. */
 :root{--hf-tc-fg:#1d4ed8;--hf-tc-bg:#e0eaff;--hf-tc-hover-fg:#fff;--hf-tc-toast-bg:#1f2937;--hf-tc-toast-fg:#fff;--hf-tc-err-bg:#b42318;--hf-tc-err-fg:#fff}
 @media (prefers-color-scheme:dark){:root{--hf-tc-fg:#9cbcff;--hf-tc-bg:#1d2b4d;--hf-tc-hover-fg:#0b1220;--hf-tc-toast-bg:#e5e9ef;--hf-tc-toast-fg:#111418;--hf-tc-err-bg:#ffb4a8;--hf-tc-err-fg:#3d1a16}}
@@ -8,7 +9,7 @@
 .hf-tc-btn{flex:0 0 auto;margin-top:.2em;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--hf-tc-fg);background:var(--hf-tc-bg);border:1px solid var(--hf-tc-fg);border-radius:999px;padding:3px 10px;cursor:copy;white-space:nowrap}
 .hf-tc-btn:hover{background:var(--hf-tc-fg);color:var(--hf-tc-hover-fg)}
 .hf-tc-btn:focus-visible{outline:2px solid var(--hf-tc-fg);outline-offset:2px}
-.hf-tc-toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);max-width:calc(100vw - 32px);background:var(--hf-tc-toast-bg);color:var(--hf-tc-toast-fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:9px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:2147483000;overflow-wrap:anywhere}
-.hf-tc-toast.show{opacity:1;transform:translate(-50%,0)}
+.hf-tc-toast{position:fixed;left:16px;top:calc(16px + env(safe-area-inset-top,0px));transform:translateY(-4px);max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:var(--hf-tc-toast-bg);color:var(--hf-tc-toast-fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:9px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:2147483000;overflow-wrap:anywhere}
+.hf-tc-toast.show{opacity:1;transform:none}
 .hf-tc-toast.err{background:var(--hf-tc-err-bg);color:var(--hf-tc-err-fg)}
 .hf-tc-sr{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip:rect(0 0 0 0)}

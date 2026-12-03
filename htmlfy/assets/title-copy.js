@@ -48,9 +48,26 @@
     toastEl.setAttribute('aria-live', 'polite');
     document.body.appendChild(toastEl);
     var timer;
+    // 제목 글자를 가리지 않게: 제목 줄 아래, 버튼 오른쪽 끝에 맞춘다(화면 16px 안쪽으로 제한).
+    // 제목 줄이 화면 위로 지나갔으면 화면 위쪽 16px, 아래 공간이 모자라면 제목 줄 위에 둔다.
+    function place() {
+      var gap = 8, edge = 16;
+      var r = row.getBoundingClientRect();
+      var b = btn.getBoundingClientRect();
+      var w = toastEl.offsetWidth, h = toastEl.offsetHeight;
+      var vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
+      var left = Math.min(Math.max(b.right - w, edge), Math.max(edge, vw - edge - w));
+      var top;
+      if (r.bottom < edge) top = edge;
+      else if (r.bottom + gap + h <= vh - edge) top = r.bottom + gap;
+      else top = Math.max(edge, r.top - gap - h);
+      toastEl.style.left = Math.round(left) + 'px';
+      toastEl.style.top = Math.round(top) + 'px';
+    }
     function toast(msg, err) {
       toastEl.textContent = msg;
       toastEl.classList.toggle('err', !!err);
+      place();
       toastEl.classList.add('show');
       clearTimeout(timer);
       timer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);

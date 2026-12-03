@@ -113,12 +113,21 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
           return {
             overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             btnInside: r.left >= 0 && r.right <= innerWidth, toastInside: tr.left >= 0 && tr.right <= innerWidth,
+            // 토스트가 제목 글자(h1)를 가리지 않는다(OPS-AGENCY-HTMLFY_SKILL-0001 후속, 결정 문서에서 발견)
+            titleOverlap: (() => { const h = document.querySelector('[data-hf-tc="on"]').getBoundingClientRect(); return Math.max(0, Math.min(h.right, tr.right) - Math.max(h.left, tr.left)) * Math.max(0, Math.min(h.bottom, tr.bottom) - Math.max(h.top, tr.top)); })(),
             btn: [bs.color, bs.backgroundColor], toast: [ts.color, ts.backgroundColor],
             err: (() => { t.classList.add('err'); const es = getComputedStyle(t); const v = [es.color, es.backgroundColor]; t.classList.remove('err'); return v; })(),
           };
         });
         const rb = ratio(...m.btn), rt = ratio(...m.toast), re = ratio(...m.err);
-        add(`${width} ${scheme}: 넘침 0·화면 안·대비 AA`, m.overflow <= 0 && m.btnInside && m.toastInside && rb >= 4.5 && rt >= 4.5 && re >= 4.5, { overflow: m.overflow, buttonContrast: +rb.toFixed(2), toastContrast: +rt.toFixed(2), errorToastContrast: +re.toFixed(2) });
+        add(`${width} ${scheme}: 넘침 0·화면 안·대비 AA·제목 가림 0`, m.overflow <= 0 && m.btnInside && m.toastInside && m.titleOverlap === 0 && rb >= 4.5 && rt >= 4.5 && re >= 4.5, { overflow: m.overflow, titleOverlap: m.titleOverlap, buttonContrast: +rb.toFixed(2), toastContrast: +rt.toFixed(2), errorToastContrast: +re.toFixed(2) });
+        if (scheme === 'light') {
+          // 제목이 반쯤 화면 위로 지나간 상태에서도 남은 제목 글자를 가리지 않는다
+          await p.evaluate(() => { const h = document.querySelector('[data-hf-tc="on"]'); window.scrollTo(0, h.getBoundingClientRect().top + scrollY + h.offsetHeight / 2); });
+          await sleep(100); await p.click('[data-hf-tc-btn]', { force: true }).catch(() => {}); await p.evaluate(() => window.__htmlfyTitleCopy.copy()); await sleep(250);
+          const ov = await p.evaluate(() => { const h = document.querySelector('[data-hf-tc="on"]').getBoundingClientRect(); const tr = document.querySelector('.hf-tc-toast').getBoundingClientRect(); const top = Math.max(h.top, 0); return { overlap: Math.max(0, Math.min(h.right, tr.right) - Math.max(h.left, tr.left)) * Math.max(0, Math.min(h.bottom, tr.bottom) - Math.max(top, tr.top)), inside: tr.top >= 0 && tr.bottom <= innerHeight }; });
+          add(`${width}: 스크롤로 제목 반쯤 가려져도 제목 가림 0`, ov.overlap === 0 && ov.inside, ov);
+        }
         await c.close();
       }
     }
