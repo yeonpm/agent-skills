@@ -46,7 +46,7 @@ description: 요청 내용(조사 정리, 기획·스펙 정의서, 전후 비�
 - 모든 htmlfy 문서 head에 `assets/favicon.svg`를 인라인 data URI(`<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,...">`, URL 인코딩)로 넣는다(단독 실행 유지). 문서 자체에 다른 favicon이 필요한 시안 문서는 예외로 한다.
 - 비밀값·토큰·개인정보를 넣지 않는다.
 - 문서 하단에 작성일, 작업 ID, 원본 경로를 적는다.
-- **제목 복사**(사용자 지시 2026-12-03 "htmlfy의 문서 제목 클릭 및 제목 옆에 복사 버튼을 둬서 어떤 문서인지 파일명과 문서 제목이 복사되게 해줘", OPS-AGENCY-HTMLFY_SKILL-0001): 모든 htmlfy 문서는 제목(h1) 옆에 복사 버튼을 둔다. 손으로 쓴 문서도 저장한 뒤 아래 한 줄로 부품을 넣는다(여러 번 실행해도 하나만 남고, 부품이 바뀌면 다시 실행해 갱신).
+- **제목 복사**(사용자 지시 2026-12-03 "htmlfy의 문서 제목 클릭 및 제목 옆에 복사 버튼을 둬서 어떤 문서인지 파일명과 문서 제목이 복사되게 해줘", 이어서 사용자 지시 2026-12-03 "lookfy, dcfy도 문서 타이틀 정보 복사되는거 동일하게 해줘.", OPS-AGENCY-HTMLFY_SKILL-0001): htmlfy·lookfy·dcfy가 같은 부품을 쓴다(lookfy·dcfy는 build가 자동으로 넣음, 공용 도우미 `scripts/lib/title-copy.cjs`). 토스트는 화면 위쪽에 뜬다(lookfy·dcfy 하단 패널과 겹치지 않게). 모든 htmlfy 문서는 제목(h1) 옆에 복사 버튼을 둔다. 손으로 쓴 문서도 저장한 뒤 아래 한 줄로 부품을 넣는다(여러 번 실행해도 하나만 남고, 부품이 바뀌면 다시 실행해 갱신).
   ```bash
   node ~/.claude/skills/htmlfy/scripts/add-title-copy.cjs <문서.html> --path <저장소 안 경로> --repo <저장소 이름>
   ```
