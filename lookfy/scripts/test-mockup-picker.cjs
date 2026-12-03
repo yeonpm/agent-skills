@@ -5,7 +5,7 @@
 //   파일 경로를 주면 그 폴더를 임시 로컬 http 서버(127.0.0.1, 운영체제가 고른 빈 포트)로 서빙해 보안 컨텍스트에서 시험하고 끝나면 닫는다.
 // 시나리오(390 폭): ① 선택 클릭 → 프롬프트=클립보드 ② 다른 시안 클릭(단일: 하나만 / 복수: 둘 다) ③ 같은 버튼 재클릭 해제
 //   ④ 의견 입력(자동 복사 없음 확인 후 복사 버튼) ⑤ 여러 줄 의견 ⑥ 전체 의견 ⑦ 새로고침 유지
-//   ⑧ 하단 패널이 마지막 카드 버튼·입력·전체 의견을 가리지 않음(1280·390) ⑨ 접기/펼치기 ⑩ 초기화 ⑪ writeText 실패 시 execCommand 폴백.
+//   ⑧ 하단 패널이 마지막 카드 버튼·입력·전체 의견을 가리지 않음(1280·390) ⑨ 처음 접힘·접힌 상태 복사·펼침 기억(새로고침)·다시 접기 ⑩ 초기화 ⑪ writeText 실패 시 execCommand 폴백.
 // 끝나면 localStorage를 지운다(헤드리스 프로필은 매번 새로 만든다).
 'use strict';
 const path = require('path');
@@ -72,6 +72,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.reload({ waitUntil: 'load' });
   const info = await page.evaluate(() => ({ multi: window.__mockupPicker.meta.multi, ids: [...document.querySelectorAll('.mp-card[data-mp-id]')].map((c) => c.getAttribute('data-mp-id')) }));
   push('load', info.ids.length > 0, { cards: info.ids.length, multi: info.multi, loadMs: Date.now() - t0 });
+  // 처음 열면 접힘(OPS-AGENCY-LOOKFY_SKILL-0001, dcfy와 같음)
+  const panelState = (pg) => pg.evaluate(() => ({ collapsed: document.getElementById('mp-panel').classList.contains('mp-collapsed'), hidden: getComputedStyle(document.getElementById('mp-prompt')).display === 'none', label: document.getElementById('mp-toggle').textContent, aria: document.getElementById('mp-toggle').getAttribute('aria-expanded'), copyVisible: !!document.getElementById('mp-copy').offsetParent }));
+  const st0 = await panelState(page);
+  push('default-collapsed', st0.collapsed && st0.hidden && st0.label === '펼치기' && st0.aria === 'false' && st0.copyVisible, st0);
   const [a, b2] = [info.ids[0], info.ids[1] || info.ids[0]];
   const last = info.ids[info.ids.length - 1];
   const sel = (id) => page.locator(`[data-mp-sel="${id}"]`);
@@ -81,6 +85,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   push('no-auto-copy-toggle-or-text', tg.els === 0 && !tg.text, tg);
   await noAuto(page, 'no-auto-copy-select', () => sel(a).click());
   await check(page, 'select-first', (r) => r.pressed.join() === a && r.prompt.includes('\n선택: ' + a));
+  // 접힌 줄에서도 복사·토스트가 동작(위 select-first는 접힌 상태에서 복사)
+  const cc = await page.evaluate(() => ({ collapsed: document.getElementById('mp-panel').classList.contains('mp-collapsed'), toast: document.getElementById('mp-toast').classList.contains('mp-show') && document.getElementById('mp-toast').textContent.length > 0, state: document.documentElement.getAttribute('data-copy-state') }));
+  push('copy-while-collapsed', cc.collapsed && cc.toast && cc.state === 'ok', cc);
   await sel(b2).click();
   await check(page, info.multi ? 'select-second-multi' : 'select-second-single', (r) => info.multi ? r.pressed.length === 2 : r.pressed.join() === b2);
   await sel(b2).click();
@@ -130,12 +137,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   }
   await notCovered(page, 'mobile');
 
-  // 접기/펼치기
+  // 펼치기/접기 + 펼침 기억(사용자가 직접 펼쳤을 때만)
+  await page.click('#mp-toggle');
+  const ex1 = await panelState(page);
+  const expandedPad = await page.evaluate(() => ({ pad: parseInt(document.body.style.paddingBottom, 10), h: document.getElementById('mp-panel').offsetHeight }));
+  await page.reload({ waitUntil: 'load' });
+  const ex2 = await panelState(page);
+  push('expanded-remembered-after-reload', !ex1.collapsed && !ex1.hidden && ex1.aria === 'true' && !ex2.collapsed && ex2.label === '접기' && expandedPad.pad === expandedPad.h + 16, { ex1, ex2, expandedPad });
+  await notCovered(page, 'mobile-expanded');
   await page.click('#mp-toggle');
   const col = await page.evaluate(() => ({ hidden: getComputedStyle(document.getElementById('mp-prompt')).display === 'none', pad: parseInt(document.body.style.paddingBottom, 10), h: document.getElementById('mp-panel').offsetHeight }));
-  await page.click('#mp-toggle');
-  const exp = await page.evaluate(() => getComputedStyle(document.getElementById('mp-prompt')).display !== 'none');
-  push('collapse-expand', col.hidden && col.pad === col.h + 16 && exp, col);
+  await page.reload({ waitUntil: 'load' });
+  const col2 = await panelState(page);
+  push('collapse-expand', col.hidden && col.pad === col.h + 16 && col2.collapsed, { col, afterReload: col2 });
 
   // 제목 복사(OPS-AGENCY-HTMLFY_SKILL-0001, htmlfy·lookfy·dcfy 공용 부품): 제목 옆 버튼을 누르면 제목·경로가 복사되고 하단 프롬프트·시안 선택 저장값은 그대로
   {

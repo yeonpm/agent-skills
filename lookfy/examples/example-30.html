@@ -741,12 +741,13 @@ code{overflow-wrap:anywhere;font-size:13px}
   ov.appendChild(el('textarea', { 'class': 'mp-note', id: 'mp-overall-note', 'data-mp-overall': '', rows: '3', placeholder: '여러 시안에 걸친 의견, 다음 라운드 요청 등' }));
 
   // ---- 하단 패널 + 토스트 ----
-  var panel = el('div', { id: 'mp-panel', role: 'region', 'aria-label': '선택 프롬프트' });
+  // 기본은 접힘(dcfy와 같음, OPS-AGENCY-LOOKFY_SKILL-0001). 접힌 줄에서도 복사·초기화는 그대로 쓴다.
+  var panel = el('div', { id: 'mp-panel', 'class': 'mp-collapsed', role: 'region', 'aria-label': '선택 프롬프트' });
   panel.innerHTML = '<div class="mp-inner"><div class="mp-bar"><strong>프롬프트</strong>' +
     '<span id="mp-status"></span>' +
     '<button type="button" id="mp-copy" class="mp-primary">복사</button>' +
     '<button type="button" id="mp-reset">초기화</button>' +
-    '<button type="button" id="mp-toggle" aria-expanded="true" aria-controls="mp-prompt">접기</button></div>' +
+    '<button type="button" id="mp-toggle" aria-expanded="false" aria-controls="mp-prompt">펼치기</button></div>' +
     '<pre id="mp-prompt" aria-live="polite"></pre></div>';
   document.body.appendChild(panel);
   var toastEl = el('div', { id: 'mp-toast', role: 'status' });
@@ -832,12 +833,21 @@ code{overflow-wrap:anywhere;font-size:13px}
     if (!confirm('시안 선택과 의견을 모두 지울까요?')) return;
     state = blank(); save(); applyInputs(); syncUI();
   });
+  // 펼침은 사용자가 직접 펼쳤을 때만 기억한다(':panel-open'='1'). 접으면 기억을 지워 다음에도 접힌 채로 연다.
+  var PKEY = KEY + ':panel-open';
+  function setPanel(open) {
+    panel.classList.toggle('mp-collapsed', !open);
+    var tg = document.getElementById('mp-toggle');
+    tg.textContent = open ? '접기' : '펼치기'; tg.setAttribute('aria-expanded', String(open)); fitPanel();
+  }
   document.getElementById('mp-toggle').addEventListener('click', function () {
-    var c = panel.classList.toggle('mp-collapsed');
-    this.textContent = c ? '펼치기' : '접기'; this.setAttribute('aria-expanded', String(!c)); fitPanel();
-    try { localStorage.setItem(KEY + ':collapsed', c ? '1' : ''); } catch (e) {}
+    var open = panel.classList.contains('mp-collapsed');
+    setPanel(open);
+    try { if (open) localStorage.setItem(PKEY, '1'); else localStorage.removeItem(PKEY); } catch (e) {}
   });
-  try { if (localStorage.getItem(KEY + ':collapsed')) { panel.classList.add('mp-collapsed'); var tg = document.getElementById('mp-toggle'); tg.textContent = '펼치기'; tg.setAttribute('aria-expanded', 'false'); } } catch (e) {}
+  try { localStorage.removeItem(KEY + ':collapsed'); } catch (e) {}
+  var wasOpen = false;
+  try { wasOpen = localStorage.getItem(PKEY) === '1'; } catch (e) {}
 
   // 패널이 내용(마지막 카드 버튼·입력)을 가리지 않게 body 아래 여백과 스크롤 여백을 패널 높이만큼 둔다.
   function fitPanel() {
@@ -846,7 +856,7 @@ code{overflow-wrap:anywhere;font-size:13px}
     document.documentElement.style.scrollPaddingBottom = (h + 16) + 'px';
     document.documentElement.style.setProperty('--mp-panel-h', h + 'px');
   }
-  applyInputs(); syncUI(); fitPanel();
+  applyInputs(); syncUI(); setPanel(wasOpen);
   if (window.ResizeObserver) new ResizeObserver(fitPanel).observe(panel); else window.addEventListener('resize', fitPanel);
   window.__mockupPicker = { buildPrompt: buildPrompt, storageKey: KEY, meta: M };
 })();
