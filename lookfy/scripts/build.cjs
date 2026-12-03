@@ -200,7 +200,10 @@ const metas = [
 const read = (f) => fs.readFileSync(path.join(SKILL, 'assets', f), 'utf8');
 let favicon = '';
 try { favicon = 'data:image/svg+xml,' + encodeURIComponent(fs.readFileSync(FAVICON, 'utf8').trim()); } catch { warns.push('favicon 없음: ' + FAVICON); }
-const fill = { __TITLE__: esc(meta.title), __FAVICON__: favicon, __METAS__: metas, __FP_CSS__: read('focus-points.css'), __MP_CSS__: read('mockup-picker.css'), __BODY__: b.join('\n'), __FP_JS__: read('focus-points.js'), __MP_JS__: read('mockup-picker.js') };
+// 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001, htmlfy·dcfy와 같은 htmlfy/assets/title-copy.*): 제목·저장소 안 경로·허브 URL 복사
+const titleCopy = require(path.join(__dirname, '..', '..', 'htmlfy', 'scripts', 'lib', 'title-copy.cjs'));
+const tcLoc = titleCopy.locate(out);
+const fill = { __TITLE_COPY__: titleCopy.metas(tcLoc) + '\n' + titleCopy.block(), __TITLE__: esc(meta.title), __FAVICON__: favicon, __METAS__: metas, __FP_CSS__: read('focus-points.css'), __MP_CSS__: read('mockup-picker.css'), __BODY__: b.join('\n'), __FP_JS__: read('focus-points.js'), __MP_JS__: read('mockup-picker.js') };
 let html = read('template.html');
 for (const [k, v] of Object.entries(fill)) html = html.split(k).join(v);
 

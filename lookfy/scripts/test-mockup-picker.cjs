@@ -137,6 +137,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const exp = await page.evaluate(() => getComputedStyle(document.getElementById('mp-prompt')).display !== 'none');
   push('collapse-expand', col.hidden && col.pad === col.h + 16 && exp, col);
 
+  // 제목 복사(OPS-AGENCY-HTMLFY_SKILL-0001, htmlfy·lookfy·dcfy 공용 부품): 제목 옆 버튼을 누르면 제목·경로가 복사되고 하단 프롬프트·시안 선택 저장값은 그대로
+  {
+    const snap = () => page.evaluate(() => ({ prompt: document.getElementById('mp-prompt').textContent, store: JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])) }));
+    const b0 = await snap();
+    await page.click('[data-hf-tc-btn]');
+    await sleep(250);
+    const r = await page.evaluate(async () => ({ clip: await navigator.clipboard.readText(), want: window.__htmlfyTitleCopy ? window.__htmlfyTitleCopy.text() : null, title: (document.querySelector('h1') || {}).textContent || '', state: document.documentElement.getAttribute('data-hf-tc-state') }));
+    const b1 = await snap();
+    push('title-copy-coexists', !!r.want && r.clip === r.want && r.clip.startsWith(r.title.trim()) && /\n문서: /.test(r.clip) && r.state === 'ok' && b0.prompt === b1.prompt && b0.store === b1.store, { firstLines: r.clip.split('\n').slice(0, 2), promptUnchanged: b0.prompt === b1.prompt, storageUnchanged: b0.store === b1.store });
+  }
   // 초기화
   await noAuto(page, 'no-auto-copy-reset', () => page.click('#mp-reset'));
   await check(page, 'reset', (r) => r.pressed.length === 0 && r.prompt.includes('\n선택 없음\n') && !r.prompt.includes('의견:'));
