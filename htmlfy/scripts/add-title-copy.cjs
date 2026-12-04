@@ -21,13 +21,39 @@ const block = tc.block();
 
 let html = fs.readFileSync(file, 'utf8');
 const esc = tc.esc;
+// 주석·<script>·<style> 안은 글자 수를 유지한 채 공백으로 가린 사본에서만 meta를 찾는다.
+// (2026-12-05 결함: 이미 넣은 부품 주석 안의 meta 예시를 진짜 meta로 착각해 head에 넣지 않음, OPS-AGENCY-HTMLFY_SKILL-0003 후속)
+function masked(src) {
+  const blank = (m) => m.replace(/[^\n]/g, ' ');
+  return src.replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi, (m, a, b, c) => a + blank(b) + c)
+    .replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, a, b, c) => a + blank(b) + c);
+}
+function realMetas(name) {
+  const m = masked(html);
+  const headEnd = m.search(/<\/head>/i);
+  const re = new RegExp(`<meta\\s+name=["']${name}["'][^>]*>`, 'gi');
+  const out = [];
+  let x;
+  while ((x = re.exec(m))) if (headEnd < 0 || x.index < headEnd) out.push([x.index, x[0].length]);
+  return out;
+}
 function setMeta(name, value) {
   if (value === undefined) return;
   const tag = `<meta name="${name}" content="${esc(value)}">`;
-  const re = new RegExp(`<meta name="${name}"[^>]*>`);
-  if (re.test(html)) html = html.replace(re, tag);
-  else if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, `${tag}\n</head>`);
-  else throw new Error('no </head>');
+  const found = realMetas(name);
+  if (found.length) {
+    // 뒤에서부터 지워 위치가 어긋나지 않게 하고, 첫 번째 자리에 새 값 하나만 남긴다.
+    for (let i = found.length - 1; i >= 0; i--) {
+      const [at, len] = found[i];
+      html = html.slice(0, at) + (i === 0 ? tag : '') + html.slice(at + len);
+    }
+  } else {
+    const m = masked(html);
+    const at = m.search(/<\/head>/i);
+    if (at < 0) throw new Error('no </head>');
+    html = html.slice(0, at) + `${tag}\n` + html.slice(at);
+  }
 }
 setMeta('htmlfy-path', opt('--path'));
 setMeta('htmlfy-repo', opt('--repo'));
@@ -37,5 +63,5 @@ if (s >= 0 && e > s) html = html.slice(0, s) + block + html.slice(e + END.length
 else if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, `${block}\n</head>`);
 else throw new Error('no </head>');
 fs.writeFileSync(file, html);
-const hasPath = /<meta name="htmlfy-path"/.test(html);
+const hasPath = realMetas('htmlfy-path').length > 0;
 console.log(JSON.stringify({ ok: true, file: path.resolve(file), htmlfyPath: hasPath, note: hasPath ? undefined : '경고: htmlfy-path meta가 없어 파일 이름만 복사된다(--path로 넣기)' }));
