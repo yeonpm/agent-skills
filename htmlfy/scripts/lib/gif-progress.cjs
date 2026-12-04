@@ -12,7 +12,7 @@ const END = '<!-- htmlfy:gif-progress:end -->';
 
 /**
  * GIF 바이트에서 프레임 수·한 바퀴 길이(ms)·재생 횟수를 읽는다.
- * - 지연 0·1(1/100초 단위)은 Chrome·Firefox처럼 100ms로 본다.
+ * - 지연 0·1(1/100초 단위)은 100ms로 본다(Chrome 실측, Firefox는 알려진 동작·미측정).
  * - loops: 0 = 무한 반복, n = 총 재생 횟수(NETSCAPE 반복 값 + 1, 반복 확장이 없으면 1회).
  * GIF가 아니거나 깨졌으면 null.
  */
