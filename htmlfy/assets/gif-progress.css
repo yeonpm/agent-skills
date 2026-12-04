@@ -1,0 +1,12 @@
+/* htmlfy GIF 진행 바 v1 (OPS-AGENCY-HTMLFY_SKILL-0002) — 움직이는 GIF 아래 가장자리에 한 바퀴 재생 위치를 보여 주는 얇은 바.
+   문서 흐름에 끼어들지 않는다(절대 위치로 GIF 위에 겹침 → 레이아웃·포인트 영역 % 불변, 390px 넘침 없음).
+   장식이라 aria-hidden, 누르기는 GIF로 통과(pointer-events:none). 색은 이미지 위에 얹히므로 라이트·다크 공통. */
+.gp-bar{position:absolute;left:0;top:0;width:0;height:4px;margin:0;padding:0;overflow:hidden;pointer-events:none;z-index:1;
+  background:rgba(0,0,0,.42);box-shadow:0 -1px 0 rgba(255,255,255,.35);display:none;contain:layout paint}
+.gp-bar.gp-on{display:block}
+.gp-bar>i{display:block;width:100%;height:100%;background:var(--gp-fill,#5fd3c4);transform-origin:0 50%;transform:scaleX(0);
+  animation:gp-run var(--gp-ms,1000ms) linear var(--gp-delay,0ms) var(--gp-n,infinite) both}
+.gp-bar.gp-done>i{animation:none;transform:none}
+@keyframes gp-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (forced-colors:active){.gp-bar{background:Canvas;border-top:1px solid CanvasText}.gp-bar>i{background:Highlight}}
+@media print{.gp-bar{display:none!important}}

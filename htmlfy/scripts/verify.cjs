@@ -46,8 +46,14 @@ const env = require('./lib/skills-env.cjs');
       const h1 = document.querySelector('[data-hf-title]') || document.querySelector('h1');
       return { button: !!btn, nextToTitle: !!(btn && h1 && btn.parentNode === h1.parentNode), pathMeta: !!document.querySelector('meta[name="htmlfy-path"]') };
     });
+    // GIF 진행 바(2026-12-04 OPS-AGENCY-HTMLFY_SKILL-0002): GIF img 수와 붙은 바 수. 모자라면 실패가 아닌 안내(gifProgressNote).
+    const gifProgress = await page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 300));
+      const gifs = [...document.images].filter((i) => /\.gif(?:[?#]|$)|^data:image\/gif[;,]/i.test(i.getAttribute('src') || '') && i.getAttribute('data-gif-progress') !== 'off');
+      return { gifs: gifs.length, bars: gifs.filter((i) => i.nextElementSibling && i.nextElementSibling.classList.contains('gp-bar')).length, component: !!document.getElementById('gp-manifest') };
+    });
     if (vp.name === 'mobile') await page.screenshot({ path: shot, fullPage: false });
-    results.push({ viewport: vp.name, consoleErrors: errors, externalRequests: external, horizontalOverflowPx: overflow, images: img.images, inlineSvgs: img.svgs, htmlMockups: img.htmlMocks, brokenImages: img.broken, titleCopy });
+    results.push({ viewport: vp.name, consoleErrors: errors, externalRequests: external, horizontalOverflowPx: overflow, images: img.images, inlineSvgs: img.svgs, htmlMockups: img.htmlMocks, brokenImages: img.broken, titleCopy, gifProgress });
     await page.close();
   }
   await browser.close();
@@ -58,6 +64,8 @@ const env = require('./lib/skills-env.cjs');
   const tc = results[0].titleCopy;
   report.titleCopy = tc.button && tc.nextToTitle && tc.pathMeta;
   if (!report.titleCopy) report.titleCopyNote = '안내(실패 아님): 제목 복사 부품이 없거나 경로 meta가 없다. htmlfy 문서는 node <htmlfy>/scripts/add-title-copy.cjs <문서.html> --path <저장소 안 경로> --repo <저장소>로 넣는다(SKILL.md 2절). lookfy·dcfy는 build가 자동으로 넣는다';
+  const gpr = results[0].gifProgress;
+  if (gpr.gifs) { report.gifProgress = gpr; if (gpr.bars < gpr.gifs) report.gifProgressNote = `안내(실패 아님): GIF ${gpr.gifs}개 중 진행 바 ${gpr.bars}개. 움직이는 GIF(프레임 2개 이상)인데 바가 없으면 htmlfy 문서는 node <htmlfy>/scripts/add-gif-progress.cjs <문서.html>로 부품을 넣거나 갱신한다(SKILL.md 2-2절, lookfy·dcfy는 build가 넣음). 한 프레임 GIF·data-gif-progress="off"는 바가 없는 게 맞다`; }
   console.log(JSON.stringify(report, null, 2));
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(2); });

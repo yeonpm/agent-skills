@@ -203,7 +203,10 @@ try { favicon = 'data:image/svg+xml,' + encodeURIComponent(fs.readFileSync(FAVIC
 // 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001, htmlfy·dcfy와 같은 htmlfy/assets/title-copy.*): 제목·저장소 안 경로·허브 URL 복사
 const titleCopy = require(path.join(__dirname, '..', '..', 'htmlfy', 'scripts', 'lib', 'title-copy.cjs'));
 const tcLoc = titleCopy.locate(out);
-const fill = { __TITLE_COPY__: titleCopy.metas(tcLoc) + '\n' + titleCopy.block(), __TITLE__: esc(meta.title), __FAVICON__: favicon, __METAS__: metas, __FP_CSS__: read('focus-points.css'), __MP_CSS__: read('mockup-picker.css'), __BODY__: b.join('\n'), __FP_JS__: read('focus-points.js'), __MP_JS__: read('mockup-picker.js') };
+// GIF 진행 바 부품(OPS-AGENCY-HTMLFY_SKILL-0002, htmlfy/assets/gif-progress.*): 시안·현재안에 GIF가 있을 때만 넣는다
+const gifProgress = require(path.join(__dirname, '..', '..', 'htmlfy', 'scripts', 'lib', 'gif-progress.cjs'));
+const gpBlock = gifProgress.blockFor(path.dirname(path.resolve(out)), b.join('\n'));
+const fill = { __TITLE_COPY__: titleCopy.metas(tcLoc) + '\n' + titleCopy.block(), __GIF_PROGRESS__: gpBlock, __TITLE__: esc(meta.title), __FAVICON__: favicon, __METAS__: metas, __FP_CSS__: read('focus-points.css'), __MP_CSS__: read('mockup-picker.css'), __BODY__: b.join('\n'), __FP_JS__: read('focus-points.js'), __MP_JS__: read('mockup-picker.js') };
 let html = read('template.html');
 for (const [k, v] of Object.entries(fill)) html = html.split(k).join(v);
 

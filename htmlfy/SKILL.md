@@ -85,9 +85,29 @@ description: 요청 내용(조사 정리, 기획·스펙 정의서, 전후 비�
   - 내용: 비밀값, 토큰, 개인정보, 외부 사용자 이메일이 보이는 화면은 캡처하지 않는다. 가상 데이터를 쓰거나 가린 뒤 캡처한다.
   - 글자 넘침: 이미지 안 글자가 넘치면 안 된다. 이미지에 구워진 글자는 문서 검사로 볼 수 없으므로 캡처 단계에서 shot.cjs로 검사한다.
   - `<img>`에는 `alt`(무엇이 보이는지)와 `width`·`height`를 단다.
+- **움직이는 GIF 진행 바**(사용자 지시 2026-12-04 "lookfy나 htmlfy, dcfy 등에서 gif를 띄우면 아래에 진행 프로그래스바가 노출되는 규칙을 넣어줘. 2026-12-03-entry-highlight-fx.html 참고", OPS-AGENCY-HTMLFY_SKILL-0002)
+  - 문서에 움직이는 GIF(프레임 2개 이상)를 넣으면 GIF 아래 가장자리에 얇은 진행 바(4px)를 붙인다. 바는 한 바퀴 중 지금 재생 위치를 0→100%로 보여 준다.
+  - 부품: `assets/gif-progress.css`·`assets/gif-progress.js`, 공용 도우미 `scripts/lib/gif-progress.cjs`.
+    - lookfy·dcfy는 GIF가 있으면 build가 자동으로 넣는다.
+    - 손으로 쓴 htmlfy 문서는 저장한 뒤 `node ~/.claude/skills/htmlfy/scripts/add-gif-progress.cjs <문서.html>`을 실행한다. GIF를 바꾸거나 추가했으면 다시 실행한다. GIF가 없으면 넣지 않는다.
+  - 길이: 빌드·주입 때 GIF 파일의 프레임 지연을 합하고 반복 횟수와 함께 문서에 넣는다. 그래서 file://에서도 동작한다.
+    - 고정값을 쓰지 않는다. 지연 0·1(1/100초)은 브라우저처럼 0.1초로 센다.
+    - 길이를 알 수 없으면 틀린 바를 보이지 않도록 바를 만들지 않는다.
+  - 동기화: 같은 주소 GIF가 처음 화면에 보인 때부터 잰다. Chrome은 GIF를 처음 보일 때 재생하기 시작하고, 같은 주소 GIF끼리 재생 위치를 공유한다.
+    - 확대 창(dialog)의 같은 GIF도 같은 위치에서 이어진다.
+    - 측정 오차는 0~22ms였다(Chrome, test-gif-progress).
+    - 정해진 횟수만 도는 GIF는 끝나면 바가 가득 찬 채 멈춘다.
+  - 모양: GIF 위에 겹쳐 그려서 레이아웃과 lookfy 포인트 영역 위치를 바꾸지 않는다.
+    - 장식이라 `aria-hidden`이고 누르기는 GIF로 통과한다. 새 화면 문구는 없다.
+    - 색은 라이트·다크 공통이다(어두운 띠 + 청록 채움). 인쇄할 때는 숨긴다.
+  - 제외: `<img data-gif-progress="off">`, 한 프레임 GIF. 길이를 직접 주려면 `data-gif-ms`와 `data-gif-loops`(0 = 무한)를 단다.
+  - 참고 문서(sogon `docs/design/2026-12-03-entry-highlight-fx.html`)는 실제 GIF가 아니라 CSS 애니메이션 목업이다.
+    - 같은 12초 CSS 타임라인을 쓰는 `ef-bar`로 맞췄고, 그래서 정확히 함께 움직인다.
+    - CSS로 움직이는 목업에 바를 달 때는 그 방식처럼 같은 길이의 CSS 애니메이션을 쓴다. 이 부품은 실제 GIF용이고 모양(아래 가장자리 얇은 바)은 같다.
+  - 검사: verify가 `gifProgress`(GIF 수·바 수)를 보고하고, 바가 모자라면 안내한다. 동작 시험은 `node ~/.claude/skills/htmlfy/tests/test-gif-progress.cjs [문서.html]`이다.
 - **검증**: verify가 지연 로딩 이미지까지 불러와 깨진 이미지가 0인지 확인하고, 이미지·도식 수(`visuals`)를 보고한다.
   - 0이면 `visualsNote`가 안내만 한다(실패는 아님). 예외에 해당하면 그대로 두고, 아니면 이미지를 넣는다.
-- **예시**: `examples/example-report.html`(전후 캡처 png 2장 + 인라인 SVG 도식). 이미지는 `examples/example-report-img/`에 있다.
+- **예시**: `examples/example-report.html`(전후 캡처 png 2장 + 인라인 SVG 도식 + 진행 바가 붙은 움직이는 GIF). 이미지는 `examples/example-report-img/`에 있다(GIF는 `references/make-example-gif.cjs`로 만든다).
 - dcfy는 결정 항목·선택지의 `media` 이미지(`noImage` 예외), lookfy는 현재안 실제 화면 캡처(`noCapture` 예외)와 렌더 시안으로 적용한다. 세부는 각 SKILL.md에 있다.
 
 ## 3. 검증

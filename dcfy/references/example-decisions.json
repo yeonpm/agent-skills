@@ -216,6 +216,13 @@
               "alt": "검색 화면 예시: 검색어 \"회의\"가 메모 제목에 강조됨",
               "caption": "(예시 화면) 검색 — make-example-images.cjs로 캡처",
               "width": 300
+            },
+            {
+              "type": "image",
+              "src": "example-decisions-img/progress-demo.gif",
+              "alt": "움직이는 예시: 공이 왼쪽에서 오른쪽으로 움직이고 아래 막대가 채워짐(2.4초마다 반복)",
+              "caption": "(움직이는 예시 GIF) 아래 가장자리 바 = 한 바퀴 중 지금 재생 위치 — 누르면 확대 창에서도 이어짐",
+              "width": 240
             }
           ]
         },

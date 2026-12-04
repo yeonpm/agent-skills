@@ -238,8 +238,12 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001, htmlfy·lookfy와 같은 htmlfy/assets/title-copy.*): 제목·저장소 안 경로·허브 URL 복사
 const titleCopy = require(path.join(__dirname, '..', '..', 'htmlfy', 'scripts', 'lib', 'title-copy.cjs'));
 const tcLoc = titleCopy.locate(out);
+// GIF 진행 바 부품(OPS-AGENCY-HTMLFY_SKILL-0002, htmlfy/assets/gif-progress.*): media에 GIF가 있을 때만 넣는다(확대 창 포함)
+const gifProgress = require(path.join(__dirname, '..', '..', 'htmlfy', 'scripts', 'lib', 'gif-progress.cjs'));
+const gpBlock = gifProgress.blockFor(path.dirname(path.resolve(out)), json);
 const html = tpl
   .replace('__TITLE_COPY__', () => titleCopy.metas(tcLoc) + '\n' + titleCopy.block())
+  .replace('__GIF_PROGRESS__', () => gpBlock)
   .replace('__TITLE__', () => esc(meta.title))
   .replace('__FAVICON__', () => favicon)
   .replace('__DATA__', () => json);
