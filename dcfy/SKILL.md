@@ -81,7 +81,7 @@ node ~/.claude/skills/dcfy/scripts/build.cjs <...-decisions.json>   # 같은 이
     - 확정 항목은 `상태: 확정(<상태>)`
   - 성공·실패 토스트를 띄우고, `navigator.clipboard` 실패 시 execCommand 폴백을 쓴다. 버튼에는 접근성 라벨 `결정 3/31 정보 복사: <제목>`이 붙는다. 글자색은 `--accent-strong`이다(라이트 #1d4ed8, `--accent-soft` 위 대비 AA 4.5:1 이상). '응답함' 배지도 같은 색을 쓴다.
   - 선택·메모·프롬프트·localStorage에는 영향이 없다.
-- 문서 제목 복사(사용자 지시 2026-12-03 "lookfy, dcfy도 문서 타이틀 정보 복사되는거 동일하게 해줘.", OPS-AGENCY-HTMLFY_SKILL-0001): build가 htmlfy와 같은 공용 부품(`htmlfy/assets/title-copy.css·js`)을 자동으로 넣는다. 제목 옆 '복사' 버튼이나 제목을 누르면 `제목 / 문서: <저장소> <경로> / 주소: <URL>(http만)`을 복사한다. 복사 형식·토스트(화면 위쪽, 하단 패널·`#toast`와 겹치지 않음)·키보드·폴백·제목 글자 선택 보호는 htmlfy SKILL.md 2절 '제목 복사'와 같다. 번호 복사·하단 프롬프트 복사·선택·localStorage에는 영향이 없다(test-clipboard `title-copy-coexists`).
+- 문서 제목 복사(사용자 지시 2026-12-03 "lookfy, dcfy도 문서 타이틀 정보 복사되는거 동일하게 해줘.", OPS-AGENCY-HTMLFY_SKILL-0001): build가 htmlfy와 같은 공용 부품(`htmlfy/assets/title-copy.css·js`)을 자동으로 넣는다. 제목 옆 복사 아이콘 버튼(평소 흐리고 마우스 올림·키보드 포커스 때 또렷, 터치 기기는 항상 또렷, 성공 시 체크 — OPS-AGENCY-HTMLFY_SKILL-0003)이나 제목을 누르면 `제목 / 문서: <저장소> <경로> / 주소: <URL>(http만)`을 복사한다. 복사 형식·토스트(화면 위쪽, 하단 패널·`#toast`와 겹치지 않음)·키보드·폴백·제목 글자 선택 보호·아이콘 버튼 모양은 htmlfy SKILL.md 2절 '제목 복사'와 같다. 번호 복사·하단 프롬프트 복사·선택·localStorage에는 영향이 없다(test-clipboard `title-copy-coexists`).
 - 움직이는 GIF 진행 바(사용자 지시 2026-12-04, OPS-AGENCY-HTMLFY_SKILL-0002): `media` 이미지가 움직이는 GIF면 build가 htmlfy 공용 부품(`htmlfy/assets/gif-progress.css·js`)을 자동으로 넣는다. GIF 아래 가장자리에 재생 위치 바가 붙고, 이미지 확대 창(dialog)에서도 같은 재생 위치로 이어진다. 길이·동기화·제외 규칙은 htmlfy SKILL.md 2-2절 '움직이는 GIF 진행 바'와 같다. 예시: `examples/example-decisions.html`의 결정 항목 선택지 '검색'.
 
 ## 4. 검증

@@ -64,7 +64,7 @@ htmlfy 2절 공통 규칙(한국어, 단독 실행·외부 요청 0, 다크모�
     - 빌드 명령: `node scripts/build.cjs references/example-5.json examples/example-5.html`. 이미지 경로가 출력 html 기준이라 출력 위치를 꼭 지정해야 한다.
 - **글자 넘침 0**: 시안 이미지·목업 안 문구가 모든 언어·변형에서 잘리지 않아야 한다(실제 폰트로 측정, 넘치면 실패). 보고에 "넘침 0 (언어·조합 수)".
 - 카드가 10개 이상이면 카드 그리드(데스크톱 여러 열, 휴대폰 한 줄씩)로 자동 전환된다.
-- **문서 제목 복사**(사용자 지시 2026-12-03 "lookfy, dcfy도 문서 타이틀 정보 복사되는거 동일하게 해줘.", OPS-AGENCY-HTMLFY_SKILL-0001): build가 htmlfy와 같은 공용 부품(`htmlfy/assets/title-copy.css·js`)을 자동으로 넣는다. 제목 옆 '복사' 버튼이나 제목을 누르면 `제목 / 문서: <저장소> <경로> / 주소: <URL>(http만)`을 복사한다. 형식·토스트(화면 위쪽, 하단 프롬프트 패널과 겹치지 않음)·키보드·폴백·제목 글자 선택 보호는 htmlfy SKILL.md 2절 '제목 복사'와 같다. 시안 선택·의견·하단 프롬프트·localStorage에는 영향이 없다(test-mockup-picker `title-copy-coexists`). build 없이 손으로 쓴 시안 문서는 htmlfy `scripts/add-title-copy.cjs`로 넣는다.
+- **문서 제목 복사**(사용자 지시 2026-12-03 "lookfy, dcfy도 문서 타이틀 정보 복사되는거 동일하게 해줘.", OPS-AGENCY-HTMLFY_SKILL-0001): build가 htmlfy와 같은 공용 부품(`htmlfy/assets/title-copy.css·js`)을 자동으로 넣는다. 제목 옆 복사 아이콘 버튼(평소 흐리고 마우스 올림·키보드 포커스 때 또렷, 터치 기기는 항상 또렷, 성공 시 체크 — OPS-AGENCY-HTMLFY_SKILL-0003)이나 제목을 누르면 `제목 / 문서: <저장소> <경로> / 주소: <URL>(http만)`을 복사한다. 형식·토스트(화면 위쪽, 하단 프롬프트 패널과 겹치지 않음)·키보드·폴백·제목 글자 선택 보호·아이콘 버튼 모양은 htmlfy SKILL.md 2절 '제목 복사'와 같다. 시안 선택·의견·하단 프롬프트·localStorage에는 영향이 없다(test-mockup-picker `title-copy-coexists`). build 없이 손으로 쓴 시안 문서는 htmlfy `scripts/add-title-copy.cjs`로 넣는다.
 - **움직이는 GIF 진행 바**(사용자 지시 2026-12-04, OPS-AGENCY-HTMLFY_SKILL-0002): 시안·현재안 목업(`mock.img`)이 움직이는 GIF면 build가 htmlfy 공용 부품(`htmlfy/assets/gif-progress.css·js`)을 자동으로 넣는다. GIF 아래 가장자리에 재생 위치 바가 겹쳐 그려지며 목업 영역 높이와 포인트 영역 위치는 바뀌지 않는다. 길이·동기화·제외 규칙은 htmlfy SKILL.md 2-2절 '움직이는 GIF 진행 바'와 같다. 손으로 쓴 시안 문서는 htmlfy `scripts/add-gif-progress.cjs`로 넣는다.
 
 ## 3. 만들기 (손코딩 최소화)

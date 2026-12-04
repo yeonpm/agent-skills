@@ -36,14 +36,22 @@ footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
 /* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001). 원본은 이 파일 — htmlfy는 scripts/add-title-copy.cjs, lookfy·dcfy는 build가 인라인으로 넣는다(scripts/lib/title-copy.cjs).
    토스트는 제목 줄 바로 아래(버튼 쪽 끝 정렬)에 띄워 제목 글자를 가리지 않는다. 제목이 화면 위로 지나갔으면 화면 위쪽,
    아래 공간이 없으면 제목 위로 옮긴다(위치는 title-copy.js place()). lookfy·dcfy 하단 프롬프트 패널·#toast(화면 아래)와 겹치지 않는다.
-   색은 부품 전용 토큰(문서 토큰과 이름이 겹치지 않게 --hf-tc-*). 대비(tests/test-title-copy.cjs 실측): 버튼 라이트 6.7·다크 9.85, 토스트 14.7·15.2, 오류 토스트 6.57·9.09. */
-:root{--hf-tc-fg:#1d4ed8;--hf-tc-bg:#e0eaff;--hf-tc-hover-fg:#fff;--hf-tc-toast-bg:#1f2937;--hf-tc-toast-fg:#fff;--hf-tc-err-bg:#b42318;--hf-tc-err-fg:#fff}
-@media (prefers-color-scheme:dark){:root{--hf-tc-fg:#9cbcff;--hf-tc-bg:#1d2b4d;--hf-tc-hover-fg:#0b1220;--hf-tc-toast-bg:#e5e9ef;--hf-tc-toast-fg:#111418;--hf-tc-err-bg:#ffb4a8;--hf-tc-err-fg:#3d1a16}}
+   버튼(OPS-AGENCY-HTMLFY_SKILL-0003, 사용자 선택 2026-12-04 시안 '09 올리면 나타나는 아이콘'): 글자 대신 복사 아이콘(인라인 SVG). 마우스·트랙패드 기기에서는
+   평소 흐리게(투명도 .25) 두고 제목 줄에 마우스를 올리거나 버튼에 키보드 포커스가 가면 또렷하게 보인다. 터치 기기(hover:none 또는 pointer:coarse)는 항상 또렷하다.
+   흐릴 때도 display·visibility를 바꾸지 않아 탭 순서·화면 읽기 도구에서 그대로 접근된다. 복사 성공 직후에는 체크 아이콘·초록으로 바뀐다(title-copy.js).
+   색은 부품 전용 토큰(문서 토큰과 이름이 겹치지 않게 --hf-tc-*). 대비는 tests/test-title-copy.cjs가 실측한다(버튼 또렷한 상태·성공 상태·토스트·오류 토스트 AA 4.5 이상). */
+:root{--hf-tc-fg:#1d4ed8;--hf-tc-bg:#e0eaff;--hf-tc-ok-fg:#08703a;--hf-tc-ok-bg:#e3f5ea;--hf-tc-toast-bg:#1f2937;--hf-tc-toast-fg:#fff;--hf-tc-err-bg:#b42318;--hf-tc-err-fg:#fff}
+@media (prefers-color-scheme:dark){:root{--hf-tc-fg:#9cbcff;--hf-tc-bg:#1d2b4d;--hf-tc-ok-fg:#6fdc9b;--hf-tc-ok-bg:#143322;--hf-tc-toast-bg:#e5e9ef;--hf-tc-toast-fg:#111418;--hf-tc-err-bg:#ffb4a8;--hf-tc-err-fg:#3d1a16}}
 .hf-tc-row{display:flex;align-items:flex-start;gap:8px}
 .hf-tc-row>h1{flex:1 1 0%;min-width:0;cursor:copy;word-break:keep-all;overflow-wrap:anywhere}
-.hf-tc-btn{flex:0 0 auto;margin-top:.2em;font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--hf-tc-fg);background:var(--hf-tc-bg);border:1px solid var(--hf-tc-fg);border-radius:999px;padding:3px 10px;cursor:copy;white-space:nowrap}
-.hf-tc-btn:hover{background:var(--hf-tc-fg);color:var(--hf-tc-hover-fg)}
+.hf-tc-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:32px;height:32px;margin-top:.1em;padding:0;color:var(--hf-tc-fg);background:transparent;border:1px solid transparent;border-radius:8px;cursor:copy;opacity:.25;transition:opacity .15s,background-color .15s,border-color .15s}
+.hf-tc-btn svg{display:block;width:18px;height:18px;pointer-events:none}
+.hf-tc-row:hover .hf-tc-btn,.hf-tc-btn:focus-visible,.hf-tc-btn[data-state="ok"]{opacity:1;background:var(--hf-tc-bg)}
+.hf-tc-btn:hover{border-color:var(--hf-tc-fg)}
 .hf-tc-btn:focus-visible{outline:2px solid var(--hf-tc-fg);outline-offset:2px}
+.hf-tc-row .hf-tc-btn[data-state="ok"]{color:var(--hf-tc-ok-fg);background:var(--hf-tc-ok-bg);border-color:var(--hf-tc-ok-fg)}
+@media (hover:none),(pointer:coarse){.hf-tc-btn{opacity:1;width:40px;height:40px;margin-top:0;background:var(--hf-tc-bg)}}
+@media (prefers-reduced-motion:reduce){.hf-tc-btn{transition:none}}
 .hf-tc-toast{position:fixed;left:16px;top:calc(16px + env(safe-area-inset-top,0px));transform:translateY(-4px);max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:var(--hf-tc-toast-bg);color:var(--hf-tc-toast-fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:9px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:2147483000;overflow-wrap:anywhere}
 .hf-tc-toast.show{opacity:1;transform:none}
 .hf-tc-toast.err{background:var(--hf-tc-err-bg);color:var(--hf-tc-err-fg)}
@@ -60,11 +68,16 @@ footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
 (function () {
   'use strict';
   var TEXT = {
-    button: '복사',
     label: '문서 제목과 파일 경로 복사',
     ok: '문서 제목과 파일 경로를 복사했습니다',
     fail: '복사 실패 — 제목과 경로를 직접 선택해 복사하세요'
   };
+  // 아이콘(인라인 SVG, 외부 요청 없음). 화면 읽기 도구는 버튼의 aria-label을 읽는다(SVG는 aria-hidden).
+  var ICON = {
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>'
+  };
+  var OK_MS = 1800;
   var DRAG_PX = 5;
   var DBL_MS = 280;
   function meta(name) {
@@ -89,7 +102,8 @@ footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'hf-tc-btn';
-    btn.textContent = TEXT.button;
+    btn.innerHTML = ICON.copy;
+    btn.setAttribute('data-icon', 'copy');
     btn.setAttribute('aria-label', TEXT.label);
     btn.title = TEXT.label;
     btn.setAttribute('data-hf-tc-btn', '');
@@ -147,8 +161,18 @@ footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
       document.body.removeChild(ta);
       return ok;
     }
+    // 복사 성공 직후 OK_MS 동안 체크 아이콘(초록). 실패면 복사 아이콘 그대로 두고 오류 토스트만.
+    var okTimer;
+    function setIcon(ok) {
+      btn.innerHTML = ok ? ICON.ok : ICON.copy;
+      btn.setAttribute('data-icon', ok ? 'ok' : 'copy');
+      if (ok) btn.setAttribute('data-state', 'ok'); else btn.removeAttribute('data-state');
+    }
     function done(ok) {
       document.documentElement.setAttribute('data-hf-tc-state', ok ? 'ok' : 'fail');
+      clearTimeout(okTimer);
+      setIcon(ok);
+      if (ok) okTimer = setTimeout(function () { setIcon(false); }, OK_MS);
       if (ok) toast(TEXT.ok); else toast(TEXT.fail, true);
     }
     function copy() {

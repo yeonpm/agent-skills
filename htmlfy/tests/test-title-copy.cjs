@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // htmlfy 제목 복사 부품 시험(OPS-AGENCY-HTMLFY_SKILL-0001).
 // 사용: node htmlfy/tests/test-title-copy.cjs [문서.html]   (기본: htmlfy/examples/example-report.html, playwright 필요)
-// 확인: 부품 존재·접근성 라벨, 포커스만으로 복사 안 됨, 버튼 클릭·Enter·Space 복사, 제목 한 번 누르기 복사,
+// 확인: 부품 존재·접근성 라벨, 아이콘 버튼 상태(기본 흐림·마우스 올림·Tab focus-visible·터치 항상 또렷·성공 체크·복귀·실패 시 체크 없음, OPS-AGENCY-HTMLFY_SKILL-0003), 포커스만으로 복사 안 됨, 버튼 클릭·Enter·Space 복사, 제목 한 번 누르기 복사,
 //       드래그·두 번 누르기로 글자 선택 시 복사 안 됨, execCommand 폴백, file://에서 주소 줄 없음,
 //       1280·390 × 라이트·다크 가로 넘침 0·버튼 화면 안·버튼/토스트 대비 AA 4.5 이상.
 'use strict';
@@ -96,6 +96,61 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
     const tf = await pf.evaluate(() => window.__htmlfyTitleCopy.text());
     add('file://에서는 주소 줄 없음', !/\n주소: /.test(tf) && tf.startsWith(info.title), { text: tf });
     await ctxF.close();
+
+    // 아이콘 버튼 상태(OPS-AGENCY-HTMLFY_SKILL-0003, 시안 09 '올리면 나타나는 아이콘')
+    const st = (p) => p.evaluate(() => {
+      const b = document.querySelector('[data-hf-tc-btn]');
+      const cs = getComputedStyle(b);
+      return {
+        opacity: +cs.opacity, display: cs.display, visibility: cs.visibility, tab: b.tabIndex,
+        svg: !!b.querySelector('svg[aria-hidden="true"]'), text: (b.textContent || '').trim(), label: b.getAttribute('aria-label'),
+        icon: b.getAttribute('data-icon'), state: b.getAttribute('data-state'), focusVisible: b.matches(':focus-visible'),
+        fg: cs.color, bg: cs.backgroundColor, w: b.offsetWidth, h: b.offsetHeight,
+      };
+    });
+    for (const scheme of ['light', 'dark']) {
+      const cI = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
+      await cI.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+      const pI = await cI.newPage();
+      await pI.goto(url); await pI.mouse.move(1, 899); await sleep(250);
+      const s0 = await st(pI);
+      add(`${scheme} 기본: 흐린 아이콘·글자 없음·접근성 라벨 유지·탭 순서·화면 읽기 접근`, s0.opacity < 0.5 && s0.display !== 'none' && s0.visibility === 'visible' && s0.tab >= 0 && s0.svg && s0.text === '' && s0.label === '문서 제목과 파일 경로 복사' && s0.icon === 'copy', s0);
+      const ax = await pI.locator('[data-hf-tc-btn]').ariaSnapshot().catch(() => '');
+      add(`${scheme} 기본: 접근성 트리에 버튼 이름 있음`, /button "문서 제목과 파일 경로 복사"/.test(ax), { aria: ax });
+      await pI.hover('h1', { position: { x: 10, y: 10 } }); await sleep(250);
+      const s1 = await st(pI);
+      add(`${scheme} 제목에 마우스 올림 → 아이콘 또렷·대비 AA`, s1.opacity === 1 && ratio(s1.fg, s1.bg) >= 4.5, { opacity: s1.opacity, contrast: +ratio(s1.fg, s1.bg).toFixed(2) });
+      await pI.mouse.move(1, 899); await sleep(250);
+      // 키보드 Tab으로 버튼까지 이동 → :focus-visible
+      await pI.evaluate(() => { if (document.activeElement) document.activeElement.blur(); window.scrollTo(0, 0); });
+      let reached = false;
+      for (let i = 0; i < 40 && !reached; i++) { await pI.keyboard.press('Tab'); reached = await pI.evaluate(() => !!document.activeElement && document.activeElement.hasAttribute('data-hf-tc-btn')); }
+      await sleep(250);
+      const s2 = await st(pI);
+      add(`${scheme} 키보드 Tab 포커스 → focus-visible·아이콘 또렷`, reached && s2.focusVisible && s2.opacity === 1, { reached, focusVisible: s2.focusVisible, opacity: s2.opacity });
+      await pI.keyboard.press('Enter'); await sleep(200);
+      const s3 = await st(pI);
+      add(`${scheme} 복사 성공 → 체크 아이콘·또렷·대비 AA`, s3.icon === 'ok' && s3.state === 'ok' && s3.opacity === 1 && s3.svg && ratio(s3.fg, s3.bg) >= 4.5, { icon: s3.icon, contrast: +ratio(s3.fg, s3.bg).toFixed(2) });
+      await pI.evaluate(() => document.activeElement.blur()); await sleep(2000);
+      const s4 = await st(pI);
+      add(`${scheme} 1.8초 뒤 복사 아이콘으로 돌아옴`, s4.icon === 'copy' && !s4.state && s4.opacity < 0.5, { icon: s4.icon, opacity: s4.opacity });
+      // 실패하면 체크로 바뀌지 않음
+      await pI.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); document.execCommand = () => false; });
+      await pI.click('[data-hf-tc-btn]'); await sleep(200);
+      const s5 = await st(pI);
+      add(`${scheme} 복사 실패 → 체크 안 됨(오류 토스트만)`, s5.icon === 'copy' && !s5.state, { icon: s5.icon });
+      await cI.close();
+    }
+    // 터치 기기(pointer: coarse, hover: none 흉내) → 항상 또렷
+    for (const scheme of ['light', 'dark']) {
+      const cT = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: scheme });
+      const pT = await cT.newPage();
+      await pT.goto(url); await sleep(250);
+      const mq = await pT.evaluate(() => ({ coarse: matchMedia('(pointer: coarse)').matches, noHover: matchMedia('(hover: none)').matches }));
+      const sT = await st(pT);
+      add(`${scheme} 터치 기기: 아이콘 항상 또렷·누르기 영역 40px·대비 AA`, (mq.coarse || mq.noHover) && sT.opacity === 1 && sT.w >= 40 && sT.h >= 40 && ratio(sT.fg, sT.bg) >= 4.5, { ...mq, opacity: sT.opacity, size: [sT.w, sT.h], contrast: +ratio(sT.fg, sT.bg).toFixed(2) });
+      await cT.close();
+    }
 
     // 레이아웃·대비
     for (const width of [1280, 390]) {

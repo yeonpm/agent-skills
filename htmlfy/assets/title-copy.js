@@ -8,11 +8,16 @@
 (function () {
   'use strict';
   var TEXT = {
-    button: '복사',
     label: '문서 제목과 파일 경로 복사',
     ok: '문서 제목과 파일 경로를 복사했습니다',
     fail: '복사 실패 — 제목과 경로를 직접 선택해 복사하세요'
   };
+  // 아이콘(인라인 SVG, 외부 요청 없음). 화면 읽기 도구는 버튼의 aria-label을 읽는다(SVG는 aria-hidden).
+  var ICON = {
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>'
+  };
+  var OK_MS = 1800;
   var DRAG_PX = 5;
   var DBL_MS = 280;
   function meta(name) {
@@ -37,7 +42,8 @@
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'hf-tc-btn';
-    btn.textContent = TEXT.button;
+    btn.innerHTML = ICON.copy;
+    btn.setAttribute('data-icon', 'copy');
     btn.setAttribute('aria-label', TEXT.label);
     btn.title = TEXT.label;
     btn.setAttribute('data-hf-tc-btn', '');
@@ -95,8 +101,18 @@
       document.body.removeChild(ta);
       return ok;
     }
+    // 복사 성공 직후 OK_MS 동안 체크 아이콘(초록). 실패면 복사 아이콘 그대로 두고 오류 토스트만.
+    var okTimer;
+    function setIcon(ok) {
+      btn.innerHTML = ok ? ICON.ok : ICON.copy;
+      btn.setAttribute('data-icon', ok ? 'ok' : 'copy');
+      if (ok) btn.setAttribute('data-state', 'ok'); else btn.removeAttribute('data-state');
+    }
     function done(ok) {
       document.documentElement.setAttribute('data-hf-tc-state', ok ? 'ok' : 'fail');
+      clearTimeout(okTimer);
+      setIcon(ok);
+      if (ok) okTimer = setTimeout(function () { setIcon(false); }, OK_MS);
       if (ok) toast(TEXT.ok); else toast(TEXT.fail, true);
     }
     function copy() {

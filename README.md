@@ -103,7 +103,7 @@ dcfy·lookfy는 htmlfy의 공용 스크립트(`htmlfy/scripts/lib`)와 favicon·
 | `config.cjs [--get 키] [--keys] [--skill 이름]` | 설정 해석 결과 출력 |
 | `open.cjs <파일\|URL> [--serve] [--print]` | 허브가 응답하면 허브 URL, 아니면 file://로 연다. `--serve`는 임시 로컬 서버로 서빙(백그라운드로 실행) |
 | `verify.cjs <문서.html> [shot.png]` | 1280·390 폭 콘솔 오류 0·외부 요청 0·가로 넘침 0·깨진 이미지 0 + 휴대폰 스크린샷, 이미지·도식 수(`visuals`, 0이면 안내만), 제목 복사 부품 유무(`titleCopy`, 없으면 안내만), GIF 수·진행 바 수(`gifProgress`, 모자라면 안내만) |
-| `add-title-copy.cjs <문서.html> --path <경로> [--repo <이름>]` | htmlfy 문서 제목 옆에 복사 버튼 부품(assets/title-copy.*)을 인라인으로 넣거나 갱신. lookfy·dcfy는 build가 같은 부품을 자동으로 넣는다(scripts/lib/title-copy.cjs) |
+| `add-title-copy.cjs <문서.html> --path <경로> [--repo <이름>]` | htmlfy 문서 제목 옆에 복사 아이콘 버튼 부품(assets/title-copy.*)을 인라인으로 넣거나 갱신. lookfy·dcfy는 build가 같은 부품을 자동으로 넣는다(scripts/lib/title-copy.cjs) |
 | `add-gif-progress.cjs <문서.html>` | 문서 안 움직이는 GIF 아래 가장자리에 재생 위치 진행 바 부품(assets/gif-progress.*)을 넣거나 갱신. GIF 프레임 지연을 읽어 한 바퀴 길이를 함께 넣는다(file://에서도 동작). GIF가 없으면 넣지 않는다. lookfy·dcfy는 build가 자동으로 넣는다(scripts/lib/gif-progress.cjs) |
 | `shot.cjs <입력.html\|http://127.0.0.1:포트/경로> <출력.png> [--selector CSS] [--width] [--height] [--scale] [--dark] [--hide CSS]` | 문서에 넣을 예시 이미지(화면 캡처·도식·시안 렌더)를 png로 저장. 저장 전 이미지 안 글자 넘침(잘린 상자·말줄임·줄 수 제한·영역 밖)과 외부 요청을 검사해 실패하면 저장하지 않음. 입력은 파일·로컬 주소만(htmlfy SKILL.md 2-2절 "예시 이미지 기본 포함") |
 
@@ -146,5 +146,5 @@ dcfy `test-clipboard.cjs`와 lookfy `test-mockup-picker.cjs`는 허브 URL 또�
 - 스크립트는 `~/.claude/skills/<이름>/...` 경로로 호출해도 링크를 따라 이 저장소 파일이 실행된다. 스크립트 안에서 자기 위치가 필요하면 `__dirname`/`Path(__file__).resolve()`를 쓴다. 다른 스킬 파일은 형제 폴더 상대 경로(`<스킬>/../htmlfy/...`)로 찾는다.
 - 개인 경로·사용자 이름·비밀값·토큰·외부인 이메일을 넣지 않는다(예시는 `~` 표기). `.bak` 파일은 커밋하지 않는다(.gitignore).
 - 설정 키를 더하면 `skills-env.cjs`의 `KEYS`와 이 README "설정" 표를 함께 고친다.
-- 테스트: `node htmlfy/tests/test-skills-env.cjs`(공용 모듈: 임시 서버 안전 장치·cmd 이스케이프·설정 우선순위·경고), `node htmlfy/tests/test-shot.cjs`(shot.cjs 넘침·숨김 판정·외부 요청 차단), `node htmlfy/tests/test-title-copy.cjs`(제목 복사 부품 동작·넘침·대비), `node htmlfy/tests/test-gif-progress.cjs`(GIF 진행 바: 파서·잘린 GIF·위치·확대 창·동기화 오차·넘침·file://·읽기 권한 없는 GIF·같은 출처 fetch·lookfy GIF 시안, Chrome), `python3 -m unittest discover -s task-token-report/tests`, 빌드·검증은 각 SKILL.md 검증 절.
+- 테스트: `node htmlfy/tests/test-skills-env.cjs`(공용 모듈: 임시 서버 안전 장치·cmd 이스케이프·설정 우선순위·경고), `node htmlfy/tests/test-shot.cjs`(shot.cjs 넘침·숨김 판정·외부 요청 차단), `node htmlfy/tests/test-title-copy.cjs`(제목 복사 부품 동작·아이콘 버튼 상태(흐림·마우스 올림·포커스·터치·성공 체크)·넘침·대비), `node htmlfy/tests/test-gif-progress.cjs`(GIF 진행 바: 파서·잘린 GIF·위치·확대 창·동기화 오차·넘침·file://·읽기 권한 없는 GIF·같은 출처 fetch·lookfy GIF 시안, Chrome), `python3 -m unittest discover -s task-token-report/tests`, 빌드·검증은 각 SKILL.md 검증 절.
 - `lm`·`lp`·`lpm`·`pm`은 [agent-skills-feature](https://github.com/yeonpm/agent-skills-feature)의 `etc/`로 옮겼다(2026-11-27). 특정 프로젝트·기능 전용 스킬은 그 저장소에 둔다.
