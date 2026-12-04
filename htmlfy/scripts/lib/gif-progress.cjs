@@ -74,8 +74,12 @@ function manifest(dir, srcs) {
     try { dec = decodeURIComponent(s.split(/[?#]/)[0]); } catch (e) { continue; }
     const abs = path.resolve(dir, dec);
     if (!abs.startsWith(path.resolve(dir) + path.sep)) continue;
-    if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue;
-    const info = parseGif(fs.readFileSync(abs));
+    // 읽을 수 없는 파일(EACCES 등)·깨진 GIF는 그 GIF만 건너뛴다(빌드를 멈추지 않음, 바 없음).
+    let info = null;
+    try {
+      if (!fs.statSync(abs).isFile()) continue;
+      info = parseGif(fs.readFileSync(abs));
+    } catch (e) { continue; }
     if (info && info.frames > 1) m[s] = info;
   }
   return m;

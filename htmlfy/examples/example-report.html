@@ -204,9 +204,10 @@ footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
 /* htmlfy GIF 진행 바 v1 (OPS-AGENCY-HTMLFY_SKILL-0002) — 문서 안 움직이는 GIF <img>마다 아래 가장자리에 재생 위치 바를 붙인다.
    - 대상: src가 .gif이거나 data:image/gif인 img(나중에 생기는 img도 — 예 dcfy 확대 창). 끄기: <img data-gif-progress="off">.
    - 한 바퀴 길이: ① img의 data-gif-ms(·data-gif-loops) ② 빌드가 넣은 #gp-manifest(GIF 파일의 프레임 지연 합) ③ data URI는 직접 파싱
-     ④ http(s)에서는 같은 출처 fetch 후 파싱. 모두 실패하거나 프레임이 1개면 바를 만들지 않는다(틀린 바를 보이지 않음).
-   - 동기화: 브라우저는 GIF 재생 위치를 알려 주지 않는다. 같은 주소 GIF는 같은 재생 시계를 공유하므로(Chrome·Firefox)
-     주소별 시작 시각(처음 불러온 때)을 기준으로 CSS 애니메이션 지연을 맞춘다. 확대 창의 같은 GIF도 같은 위치에서 이어진다.
+     ④ http(s)에서는 같은 출처 GIF만 fetch 후 파싱(다른 출처는 요청하지 않음). 모두 실패하거나 프레임이 1개면 바를 만들지 않는다(틀린 바를 보이지 않음).
+   - 동기화: 브라우저는 GIF 재생 위치를 알려 주지 않는다. 같은 주소 GIF는 같은 재생 시계를 공유하므로(Chrome 실측)
+     주소별 시작 시각(처음 화면에 보인 때)을 기준으로 CSS 애니메이션 지연을 맞춘다. 확대 창의 같은 GIF도 같은 위치에서 이어진다.
+   - 브라우저 범위: Chrome에서만 실측했다. Safari·Firefox는 미확인이며 바가 GIF와 어긋날 수 있다.
    - 위치: 바는 img 바로 뒤 형제로 들어가 절대 위치로 img의 아래 가장자리(테두리 안쪽)에 겹친다. 레이아웃이 바뀌면 다시 맞춘다. */
 (function () {
   if (window.__gpInit) return; window.__gpInit = true;
@@ -232,6 +233,7 @@ footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
         }
         if (!skip()) return null;
       } else if (t === 0x2c) {
+        if (p + 9 > b.length) return null;
         var packed = b[p + 8]; p += 9;
         if (packed & 0x80) p += 3 * (1 << ((packed & 7) + 1));
         p += 1; if (!skip()) return null;
@@ -249,6 +251,7 @@ footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
     var u = new Uint8Array(bin.length); for (var j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j) & 255;
     return parseGif(u);
   }
+  function sameOrigin(u) { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } }
   // 한 바퀴 길이 찾기. 콜백은 정보(또는 null)로 한 번 불린다.
   function lookup(img, cb) {
     var ms = parseFloat(img.getAttribute('data-gif-ms'));
@@ -257,7 +260,7 @@ footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
     if (MAN[raw]) return cb(MAN[raw]);
     if (INFO[k] !== undefined) return cb(INFO[k]);
     if (/^data:/i.test(raw)) { INFO[k] = fromDataUri(raw); return cb(INFO[k]); }
-    if (!/^https?:/i.test(k) || !window.fetch) { INFO[k] = null; return cb(null); }
+    if (!/^https?:/i.test(k) || !window.fetch || !sameOrigin(k)) { INFO[k] = null; return cb(null); }
     if (PENDING[k]) { PENDING[k].push(cb); return; }
     PENDING[k] = [cb];
     fetch(k, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.arrayBuffer() : null; })

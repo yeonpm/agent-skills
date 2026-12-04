@@ -86,6 +86,11 @@ const TOL = 120 + 120;
   add('파서: 반복 확장 없음 → 1회', b && b.ms === 150 && b.loops === 1, { b });
   add('파서: 반복 0 → 무한(0)', c && c.loops === 0 && c.ms === 360, { c });
   add('파서: GIF 아님 → null', gp.parseGif(Buffer.from('not a gif at all')) === null);
+  // 이미지 기술자가 중간에 잘린 GIF(경계 검사 N3) — Node·브라우저 파서 모두 null
+  const full = encodeGif({ ...d, delayCs: 12, loop: 0 });
+  const gce = full.indexOf(Buffer.from([0x21, 0xf9, 4]));
+  const cut = [...full.subarray(0, gce + 8 + 4)];
+  add('파서: 잘린 이미지 기술자 → null(Node)', gp.parseGif(Buffer.from(cut)) === null && full[gce + 8] === 0x2c);
   const found = gp.findGifSrcs('<img src="a/b.gif"> "https://x/y.gif" /abs.gif {"src":"img/c.gif?v=1"}');
   add('주소 찾기: 상대 경로만', JSON.stringify(found) === JSON.stringify(['a/b.gif', 'img/c.gif?v=1']), { found });
 
@@ -171,6 +176,11 @@ const TOL = 120 + 120;
       const one = demoFrames(); one.frames = one.frames.slice(0, 1);
       fs.writeFileSync(path.join(tmp, 'img', 'still.gif'), encodeGif({ ...one, delayCs: 12, loop: 0 }));
       fs.copyFileSync(path.join(ROOT, 'htmlfy/examples/example-report-img/before.png'), path.join(tmp, 'img', 'p.png'));
+      // 읽기 권한 없는 GIF(N2): 빌드·주입이 예외로 끝나지 않고 그 GIF만 건너뛴다
+      const locked = path.join(tmp, 'img', 'locked.gif');
+      fs.writeFileSync(locked, encodeGif({ ...demoFrames(), delayCs: 12, loop: 0 }));
+      fs.chmodSync(locked, 0o000);
+      let lockedReadable = true; try { fs.readFileSync(locked); } catch (e) { lockedReadable = false; }
       const dataGif = 'data:image/gif;base64,' + encodeGif({ ...demoFrames(40, 20, 4), delayCs: 25, loop: 0 }).toString('base64');
       const doc = path.join(tmp, 'doc.html');
       fs.writeFileSync(doc, `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>t</title></head><body>
@@ -179,18 +189,45 @@ const TOL = 120 + 120;
 <p><img id="o" src="img/anim.gif" data-gif-progress="off" width="240" height="120" alt="o"></p>
 <p><img id="p" src="img/p.png" width="160" height="150" alt="p"></p>
 <p><img id="d" src="${dataGif}" width="40" height="20" style="width:160px;height:80px" alt="d"></p>
+<p><img id="l" src="img/locked.gif" width="240" height="120" alt="l"></p>
 </body></html>`);
       const r = JSON.parse(require('child_process').execFileSync(process.execPath, [path.join(ROOT, 'htmlfy/scripts/add-gif-progress.cjs'), doc]).toString());
       add('주입: 움직이는 GIF만 manifest(한 프레임 GIF 제외)', r.injected && r.gifs['img/anim.gif'] && !r.gifs['img/still.gif'], { gifs: r.gifs });
+      add('주입: 읽기 권한 없는 GIF는 건너뜀(예외 없음)', !lockedReadable && r.injected && !r.gifs['img/locked.gif'], { lockedReadable });
+      const lb = gp.blockFor(tmp, '<img src="img/locked.gif">');
+      add('blockFor: 읽기 권한 없는 GIF만 있으면 manifest 비움', lb.includes(gp.START) && lb.includes('id="gp-manifest">{}<'));
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const page = await ctx.newPage();
       await page.goto('file://' + doc); await sleep(500);
-      const st = await page.evaluate(() => ['a', 's', 'o', 'p', 'd'].map((id) => { const i = document.getElementById(id); return id + ':' + !!(i.__gp && i.__gp.bar); }).join(' '));
-      add('file://: 움직이는 GIF·data URI에만 바(한 프레임·off·PNG 없음)', st === 'a:true s:false o:false p:false d:true', { st });
+      const st = await page.evaluate(() => ['a', 's', 'o', 'p', 'd', 'l'].map((id) => { const i = document.getElementById(id); return id + ':' + !!(i.__gp && i.__gp.bar); }).join(' '));
+      add('file://: 움직이는 GIF·data URI에만 바(한 프레임·off·PNG·읽기 불가 없음)', st === 'a:true s:false o:false p:false d:true l:false', { st });
+      const bp = await page.evaluate((u) => window.__gp.parse(new Uint8Array(u)), cut);
+      add('파서: 잘린 이미지 기술자 → null(브라우저)', bp === null, { bp });
       // 동적 추가(나중에 생긴 img)
       const dyn = await page.evaluate(async () => { const im = document.createElement('img'); im.src = 'img/anim.gif'; im.width = 240; im.height = 120; document.body.appendChild(im); await new Promise((r) => setTimeout(r, 400)); return !!(im.__gp && im.__gp.bar && im.__gp.bar.classList.contains('gp-on')); });
       add('나중에 추가된 GIF에도 바', dyn);
       await ctx.close();
+      // fetch는 같은 출처 GIF만(N5): manifest에 없는 절대 주소 GIF — 같은 출처는 읽어서 바, 다른 출처(localhost)는 요청하지 않고 바 없음
+      {
+        const { server, url } = await env.serveFile(doc);
+        try {
+          const sctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+          const sp = await sctx.newPage();
+          const gifReq = [];
+          sp.on('request', (q) => { if (/\.gif/i.test(q.url()) && q.resourceType() === 'fetch') gifReq.push(q.url()); });
+          await sp.goto(url); await sleep(300);
+          const same = new URL('img/anim.gif?same=1', url).href;
+          const cross = same.replace('127.0.0.1', 'localhost').replace('same=1', 'cross=1');
+          const so = await sp.evaluate(async ([a, c]) => {
+            const mk = (src) => { const im = document.createElement('img'); im.src = src; im.width = 240; im.height = 120; document.body.prepend(im); return im; };
+            const A = mk(a), C = mk(c);
+            await new Promise((r) => setTimeout(r, 800));
+            return { same: !!(A.__gp && A.__gp.bar), cross: !!(C.__gp && C.__gp.bar), crossLoaded: C.naturalWidth > 0 };
+          }, [same, cross]);
+          add('fetch: 같은 출처 GIF만 읽음(다른 출처는 요청·바 없음)', same.includes('127.0.0.1') && so.same && !so.cross && so.crossLoaded && gifReq.includes(same) && !gifReq.some((u) => u.includes('localhost')), { so, gifReq });
+          await sctx.close();
+        } finally { server.close(); }
+      }
       // lookfy: 시안 목업(mock.img)이 GIF면 build가 부품을 넣고, 바가 목업 영역(.fp-stage) 높이·포인트 영역을 바꾸지 않음
       const lk = JSON.parse(fs.readFileSync(path.join(ROOT, 'lookfy/references/example-5.json'), 'utf8'));
       lk.variants[0].mock = { img: 'img/anim.gif', alt: '움직이는 시안', width: 240, height: 120 };
@@ -208,12 +245,22 @@ const TOL = 120 + 120;
         return { bar: true, inside: b.bottom <= r.bottom + 0.5 && b.top >= r.top, stageExtra: Math.round(sr.height - r.height), overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
       });
       add('lookfy build: GIF 시안에 바(목업 영역 높이 불변·넘침 0)', lr.bar && lr.inside && lr.stageExtra <= 2 && lr.overflow <= 0, { lr });
+      const lhtml = fs.readFileSync(path.join(tmp, 'lk.html'), 'utf8');
+      add('lookfy build: manifest에 GIF 길이', lhtml.includes('"img/anim.gif":{"frames":20,"ms":2400,"loops":0}'));
       await lctx.close();
+      // lookfy 검사 스크립트도 GIF 시안 문서에서 통과(시안 수·목업 글자 넘침·포인트 버튼)
+      const runOk = (args) => { try { require('child_process').execFileSync(process.execPath, args, { stdio: 'pipe' }); return true; } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
+      const cc = runOk([path.join(ROOT, 'lookfy/scripts/check-count.cjs'), path.join(tmp, 'lk.html'), '5']);
+      const cf = runOk([path.join(ROOT, 'lookfy/scripts/check-focus.cjs'), path.join(tmp, 'lk.html'), path.join(tmp, 'lk-focus.png')]);
+      add('lookfy GIF 시안 문서: check-count·check-focus 통과', cc === true && cf === true, cc === true && cf === true ? {} : { cc, cf });
       // GIF가 없으면 넣지 않고 기존 블록 제거
       fs.writeFileSync(doc, fs.readFileSync(doc, 'utf8').replace(/<p><img[^>]*\.gif[^>]*><\/p>\n?/g, '').replace(/<p><img id="d"[^>]*><\/p>\n?/, ''));
       const r2 = JSON.parse(require('child_process').execFileSync(process.execPath, [path.join(ROOT, 'htmlfy/scripts/add-gif-progress.cjs'), doc]).toString());
       add('GIF 없으면 부품 빼기', !r2.injected && !fs.readFileSync(doc, 'utf8').includes(gp.START));
-    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+    } finally {
+      try { fs.chmodSync(path.join(tmp, 'img', 'locked.gif'), 0o644); } catch (e) {}
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   } finally { await browser.close(); }
 
   const ok = results.every((r) => r.ok);
