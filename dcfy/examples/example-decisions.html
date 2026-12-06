@@ -32,7 +32,7 @@
 .hf-tc-row .hf-tc-btn[data-state="ok"]{color:var(--hf-tc-ok-fg);background:var(--hf-tc-ok-bg);border-color:var(--hf-tc-ok-fg)}
 @media (hover:none),(pointer:coarse){.hf-tc-btn{opacity:1;width:40px;height:40px;margin-top:-10px;margin-bottom:-8px;background:var(--hf-tc-bg)}}
 @media (prefers-reduced-motion:reduce){.hf-tc-btn{transition:none}}
-.hf-tc-toast{position:fixed;left:16px;top:calc(16px + env(safe-area-inset-top,0px));transform:translateY(-4px);max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:var(--hf-tc-toast-bg);color:var(--hf-tc-toast-fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:9px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:2147483000;overflow-wrap:anywhere}
+.hf-tc-toast{position:fixed;left:16px;top:calc(16px + env(safe-area-inset-top,0px));transform:translateY(-4px);max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:var(--hf-tc-toast-bg);color:var(--hf-tc-toast-fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:9px 14px;border-radius:10px;border:1px solid rgba(127,127,127,.35);box-shadow:0 1px 2px rgba(0,0,0,.06);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:2147483000;overflow-wrap:anywhere}
 .hf-tc-toast.show{opacity:1;transform:none}
 .hf-tc-toast.err{background:var(--hf-tc-err-bg);color:var(--hf-tc-err-fg)}
 .hf-tc-sr{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip:rect(0 0 0 0)}
@@ -529,7 +529,7 @@ textarea{min-height:56px;resize:vertical;display:block;box-sizing:border-box;fon
 @media (max-width:600px){.todo-row{grid-template-columns:minmax(0,1fr);gap:1px}}
 footer.meta{font-size:12px;color:var(--muted);margin:28px 0 8px;border-top:1px solid var(--line);padding-top:10px}
 footer.meta ul{margin:4px 0;padding-left:18px}
-#panel{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel-bg);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel-bg);border-top:1px solid var(--line)}
 #panel .inner{max-width:880px;margin:0 auto;padding:8px 16px 10px}
 #panel .bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 #panel .bar strong{font-size:14px}
