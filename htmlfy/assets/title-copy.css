@@ -12,6 +12,7 @@
 .hf-tc-row{display:block}
 .hf-tc-row>h1,h1[data-hf-tc="on"]{cursor:copy;word-break:keep-all;overflow-wrap:anywhere}
 .hf-tc-tail{white-space:nowrap}
+.hf-tc-wj::before{content:"\2060"}
 .hf-tc-btn{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box;width:32px;height:32px;margin:-6px 0 -4px .3em;padding:0;font:inherit;line-height:1;color:var(--hf-tc-fg);background:transparent;border:1px solid transparent;border-radius:8px;cursor:copy;opacity:.25;transition:opacity .15s,background-color .15s,border-color .15s}
 .hf-tc-btn svg{display:block;width:18px;height:18px;pointer-events:none}
 .hf-tc-row:hover .hf-tc-btn,.hf-tc-btn:focus-visible,.hf-tc-btn[data-state="ok"]{opacity:1;background:var(--hf-tc-bg)}

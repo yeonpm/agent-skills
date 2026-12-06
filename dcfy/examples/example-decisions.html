@@ -23,6 +23,7 @@
 .hf-tc-row{display:block}
 .hf-tc-row>h1,h1[data-hf-tc="on"]{cursor:copy;word-break:keep-all;overflow-wrap:anywhere}
 .hf-tc-tail{white-space:nowrap}
+.hf-tc-wj::before{content:"\2060"}
 .hf-tc-btn{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box;width:32px;height:32px;margin:-6px 0 -4px .3em;padding:0;font:inherit;line-height:1;color:var(--hf-tc-fg);background:transparent;border:1px solid transparent;border-radius:8px;cursor:copy;opacity:.25;transition:opacity .15s,background-color .15s,border-color .15s}
 .hf-tc-btn svg{display:block;width:18px;height:18px;pointer-events:none}
 .hf-tc-row:hover .hf-tc-btn,.hf-tc-btn:focus-visible,.hf-tc-btn[data-state="ok"]{opacity:1;background:var(--hf-tc-bg)}
@@ -74,6 +75,17 @@
     var tw = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT, null), t, last = null;
     while ((t = tw.nextNode())) if (/\S/.test(t.data)) last = t;
     if (!last) { h1.appendChild(btn); return; }
+    // 마지막 글자가 링크·코드·버튼 안이면(QA 비차단 2026-12-06) 버튼을 그 요소 안에 넣지 않고 바로 뒤에 붙인다.
+    // 요소 끝과 버튼 사이 줄바꿈은 .hf-tc-wj::before의 단어 결합 문자(U+2060)가 막는다(textContent에는 들어가지 않음).
+    var host = null;
+    for (var n = last.parentNode; n && n !== h1; n = n.parentNode) if (/^(A|CODE|BUTTON)$/.test(n.nodeName)) host = n;
+    if (host) {
+      var wj = document.createElement('span');
+      wj.className = 'hf-tc-tail hf-tc-wj';
+      wj.appendChild(btn);
+      host.parentNode.insertBefore(wj, host.nextSibling);
+      return;
+    }
     var text = last.data, end = text.replace(/\s+$/, '').length;
     var start = end;
     while (start > 0 && !/\s/.test(text.charAt(start - 1))) start--;
@@ -110,7 +122,9 @@
     btn.title = TEXT.label;
     btn.setAttribute('data-hf-tc-btn', '');
     // 화면 읽기 도구가 제목을 읽을 때 버튼 라벨이 섞이지 않게, 제목 글자로 이름을 고정한다(이미 이름이 있으면 둔다)
-    if (!h1.hasAttribute('aria-label') && !h1.hasAttribute('aria-labelledby')) {
+    // 이름은 제목 요소(h1~h6, role=heading)에만 붙인다. 일반 div·span([data-hf-title])에는 aria-label을 쓰지 않는다(QA 비차단 2026-12-06)
+    var isHeading = /^H[1-6]$/.test(h1.nodeName) || h1.getAttribute('role') === 'heading';
+    if (isHeading && !h1.hasAttribute('aria-label') && !h1.hasAttribute('aria-labelledby')) {
       var name = (h1.textContent || '').replace(/\s+/g, ' ').trim();
       if (name) h1.setAttribute('aria-label', name);
     }

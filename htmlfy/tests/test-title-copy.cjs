@@ -217,6 +217,40 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
         }
       }
     } finally { fs.rmSync(longFile, { force: true }); }
+    // 제목이 링크·코드로 끝날 때(QA 비차단 2026-12-06): 버튼은 그 요소 밖 바로 뒤, 링크 이름에 버튼 라벨이 섞이지 않음,
+    // 마지막 글자와 같은 줄(앞 글자 수를 바꿔 줄바꿈 위치를 훑는다, 390·1280). [data-hf-title]이 제목 요소가 아니면 aria-label 없음.
+    const variants = [];
+    for (const k of [0, 3, 6, 9, 12, 15, 18, 21, 24]) {
+      const pre = '여러 줄 제목 ' + '가나다라마바사아자차'.repeat(3).slice(0, k) + ' 끝은 ';
+      variants.push(['링크 ' + k, '<h1>' + pre + '<a href="#x">링크로 끝나는 제목</a></h1>', 'a']);
+      variants.push(['코드 ' + k, '<h1>' + pre + '<code>title-copy.js</code></h1>', 'code']);
+    }
+    variants.push(['div 제목', '<div data-hf-title>일반 요소 제목</div>', null]);
+    const vFile = path.join(path.dirname(file), '.tc-variant-test-' + process.pid + '.html');
+    const base = fs.readFileSync(file, 'utf8');
+    try {
+      for (const [name, markup, host] of variants) {
+        fs.writeFileSync(vFile, base.replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/i, markup));
+        for (const w of [390, 1280]) {
+          if (host === null && w === 1280) continue;
+          const c = await browser.newContext({ viewport: { width: w, height: 800 } });
+          const p = await c.newPage();
+          await p.goto(url.replace(/[^/]*$/, encodeURIComponent(path.basename(vFile)))); await sleep(120);
+          const g = await p.evaluate(({ geoSrc, host }) => {
+            const out = eval('(' + geoSrc + ')')();
+            const h = document.querySelector('[data-hf-tc="on"]'), b = document.querySelector('[data-hf-tc-btn]');
+            out.outsideHost = !b.parentElement.closest('a,code,button');
+            if (host) { const el = h.querySelector(host); out.hostClean = !el.contains(b) && el.nextElementSibling === b.parentElement; out.linkText = el.textContent; }
+            out.ariaLabel = h.getAttribute('aria-label');
+            out.isH1 = h.nodeName === 'H1';
+            return out;
+          }, { geoSrc: geo.toString(), host });
+          const ok = host ? g.sameLine && g.gap >= 0 && g.gap <= 16 && g.outsideHost && g.hostClean && !g.overflowX : g.ariaLabel === null && g.sameLine;
+          add(`버튼 위치 ${name} ${w}: ${host ? '요소 밖 바로 뒤·같은 줄' : 'aria-label 없음'}`, ok, g);
+          await c.close();
+        }
+      }
+    } finally { fs.rmSync(vFile, { force: true }); }
   } finally {
     await browser.close();
     server.close();
