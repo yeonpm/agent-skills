@@ -94,7 +94,7 @@ node ~/.claude/skills/dcfy/scripts/test-clipboard.cjs "<허브 URL 또는 문서
 
 ## 5. 로컬 커밋 · 띄우기
 - 해당 저장소에 html + json + png(+ media 이미지 폴더)만 스테이징해 커밋: `[작업ID] docs: <요약>` + 빈 줄 + `Co-Authored-By:` 줄. push는 htmlfy 4단계 규칙을 따른다(작성자 환경: 커밋 후 묻지 않고 원격 브랜치로 push, SEC-AGENCY-RULES-0020, force 금지).
-- 띄우기: 허브가 있으면 `node ~/.claude/skills/htmlfy/scripts/open.cjs --skill dcfy "<문서.html>"`(허브 URL로 연다, 작성자 환경은 크롬). 허브가 없으면 같은 명령이 file://로 연다(Chrome·Edge 등 Chromium 계열은 file://도 보안 컨텍스트라 복사 버튼이 동작한다). 다른 브라우저이거나 복사가 안 되면 `--serve`를 붙여 백그라운드로 실행한다(임시 로컬 서버 127.0.0.1, 서버가 떠 있는 동안만 주소가 유효하다고 보고).
+- 띄우기: 허브가 있으면 `node ~/.claude/skills/htmlfy/scripts/open.cjs --skill dcfy "<문서.html>"`(허브 URL로 연다, 작성자 환경은 크롬). 허브가 없으면 같은 명령이 file://로 연다(Chrome·Edge 등 Chromium 계열은 file://도 보안 컨텍스트라 복사 버튼이 동작한다). 다른 브라우저이거나 복사가 안 되면 `--serve`를 붙여 백그라운드로 실행한다(임시 로컬 서버 127.0.0.1, 서버가 떠 있는 동안만 주소가 유효하다고 보고). 같은 문서를 10분 안에 다시 열지 않으며(다시 빌드해 새로 보여 줄 때만 `--force`) 위임한 쪽은 URL만 보고받아 다시 열지 않는다(htmlfy 5절).
 
 ## 6. 보고 (부모에게, `<agencyDir>/templates/agent-report.md` 또는 내장 양식)
 - 문서 경로·허브 URL(없으면 띄운 주소)·스크린샷 경로, 항목 수(프로젝트별·긴급), 예시 이미지 수·`noImage` 수·`imagelessOpen`, 원본을 못 찾은 항목, 원본에 추천이 없던 항목, 검증 수치, 커밋 저장소·짧은 SHA·push 여부, 확인 못 한 것.
