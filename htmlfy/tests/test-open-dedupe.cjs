@@ -64,6 +64,31 @@ try {
   fs.writeFileSync(rec, '{broken');
   const k = run([doc2]);
   check('broken-record-file-tolerated', k.out && k.out.opened === true && opened(7) === 7, { k: k.out, err: k.err });
+  // QA 비차단 반영(2026-12-06): 빈 간격 값 = 미설정(600초)
+  const l = run([doc2], { AGENT_SKILLS_REOPEN_WINDOW_SEC: '' });
+  check('empty-window-env-means-default', l.out && l.out.opened === false && l.out.windowSec === 600 && opened(7) === 7, { l: l.out });
+  // 미래 시각 기록은 무시하고 연다
+  const j1 = JSON.parse(fs.readFileSync(rec, 'utf8'));
+  for (const k2 of Object.keys(j1)) j1[k2] = Date.now() + 3600 * 1000;
+  fs.writeFileSync(rec, JSON.stringify(j1));
+  const m = run([doc2]);
+  check('future-record-ignored', m.out && m.out.opened === true && opened(8) === 8, { m: m.out });
+  // 허브 URL을 직접 넘겨도 등록부로 파일을 되찾아 같은 문서로 본다(허브는 꺼져 있어도 된다)
+  const proj = path.join(tmp, 'proj'); fs.mkdirSync(path.join(proj, 'docs', 'a b'), { recursive: true });
+  const pdoc = path.join(proj, 'docs', 'a b', '문서.html'); fs.writeFileSync(pdoc, '<!doctype html><title>p</title>');
+  const pj = path.join(tmp, 'projects.json'); fs.writeFileSync(pj, JSON.stringify({ projects: [{ id: 'proj', path: proj }] }));
+  const hubEnv = { AGENT_SKILLS_HUB_URL: 'http://127.0.0.1:9', AGENT_SKILLS_PROJECTS_JSON: pj };
+  const hubLink = 'http://127.0.0.1:9/f/proj/docs/' + encodeURIComponent('a b') + '/' + encodeURIComponent('문서.html');
+  const n1 = run([pdoc], hubEnv);
+  const n2 = run([hubLink + '#x'], hubEnv);
+  check('hub-url-after-file-open-skipped', n1.out && n1.out.opened === true && n1.out.via === 'file' && n2.out && n2.out.opened === false && opened(9) === 9, { n1: n1.out, n2: n2.out });
+  const bdoc = path.join(proj, 'docs', 'b.html'); fs.writeFileSync(bdoc, '<!doctype html><title>b</title>');
+  const n3 = run(['http://127.0.0.1:9/f/proj/docs/b.html'], hubEnv);
+  const n4 = run([pathToFileURL(bdoc).href], hubEnv);
+  check('file-url-after-hub-url-open-skipped', n3.out && n3.out.opened === true && n4.out && n4.out.opened === false && opened(10) === 10, { n3: n3.out, n4: n4.out });
+  const n5 = run(['http://127.0.0.1:9/f/proj/' + encodeURIComponent('..') + '/doc.html'], hubEnv);
+  const n6 = run(['http://127.0.0.1:9/f/nope/docs/b.html'], hubEnv);
+  check('hub-url-outside-project-or-unknown-id-not-mapped', n5.out && n5.out.opened === true && !/^file:/.test(n5.out.key || '') && n6.out && n6.out.opened === true && opened(12) === 12, { n5: n5.out, n6: n6.out });
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 
 const fails = results.filter((r) => !r.ok);

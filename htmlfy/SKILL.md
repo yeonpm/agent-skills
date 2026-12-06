@@ -131,7 +131,7 @@ playwright가 없으면 verify는 설치 안내를 내고 exit 2로 끝난다. �
 
 ## 5. 띄우기
 - 띄우기: `node ~/.claude/skills/htmlfy/scripts/open.cjs <문서.html 또는 URL>`. 허브(`hubUrl`)가 설정돼 있고 응답하면 허브 URL(`<hubUrl>/f/<project-id>/<저장소 내 경로>`), 아니면 file://로 연다. '복사' 버튼 클립보드 복사가 필요한 문서(dcfy·lookfy)를 허브 없이 Chromium 계열이 아닌 브라우저로 열거나 복사가 안 되면 `--serve`(임시 로컬 서버 127.0.0.1, 보안 컨텍스트)를 백그라운드로 실행한다. 열기 명령은 설정 `openCommand`(기본 OS별 open / xdg-open / start).
-- 같은 문서(같은 파일, 또는 해시를 뺀 같은 URL)를 10분 안에 다시 열지 않는다(사용자 요청 2026-12-06 "가끔 문서가 크롬에 두번 열리는데 고쳐줘", OPS-AGENCY-HTMLFY_SKILL-0004). 건너뛰면 출력이 `opened:false, skipped:'recently-opened'`이고 이미 열린 탭을 쓰면 된다. 다시 빌드해 새로 보여 줘야 하면 `--force`. 기록 `~/.cache/agent-skills/recent-opens.json`, 간격 환경 변수 `AGENT_SKILLS_REOPEN_WINDOW_SEC`(초, 0이면 끔). `--print`·`--serve`는 막지 않는다. 문서는 실행 담당 한 명만 이 명령으로 열고, 위임한 쪽은 URL만 보고받아 다시 열지 않는다(`open -a` 같은 직접 열기는 이 기록을 거치지 않는다).
+- 같은 문서(같은 파일 — 파일 경로·file://·허브 URL 어느 것으로 넘겨도 같은 문서로 본다 — 또는 해시를 뺀 같은 URL)를 10분 안에 다시 열지 않는다(사용자 요청 2026-12-06 "가끔 문서가 크롬에 두번 열리는데 고쳐줘", OPS-AGENCY-HTMLFY_SKILL-0004). 건너뛰면 출력이 `opened:false, skipped:'recently-opened'`이고 이미 열린 탭을 쓰면 된다. 다시 빌드해 새로 보여 줘야 하면 `--force`. 기록 `~/.cache/agent-skills/recent-opens.json`, 간격 환경 변수 `AGENT_SKILLS_REOPEN_WINDOW_SEC`(초, 0이면 끔, 빈 값이면 기본 600). `--print`·`--serve`는 막지 않는다. 문서는 실행 담당 한 명만 이 명령으로 열고, 위임한 쪽은 URL만 보고받아 다시 열지 않는다(`open -a` 같은 직접 열기는 이 기록을 거치지 않는다).
 - 허브가 설정돼 있는데 응답하지 않으면(open.cjs가 알림) 설정 `hubStartCommand`가 있을 때 그것을 백그라운드로 실행하고(포트가 사용 중이면 다음 포트로 뜨므로 시작 로그의 실제 주소 사용) 다시 연다. 없으면 file://로 연 사실을 보고한다.
 - 작성자 환경: 사용자에게 보여 주는 문서는 사용자의 크롬으로 연다(`openCommand` = `open -a "Google Chrome"`). 페이지를 조작·점검해야 할 때만 ego lite(`ego-browser` 스킬)를 쓰고 크롬 확장(claude-in-chrome)·내장 브라우저 패널은 쓰지 않는다. 다른 환경에서는 가진 브라우저 도구를 쓴다.
 - 파일 전송 도구(예 SendUserFile)가 있으면 스크린샷 png를 보낸다(없으면 경로만 보고).

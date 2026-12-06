@@ -29,7 +29,8 @@ const force = args.includes('--force');
 
 // ── 최근 연 기록(같은 문서 재열기 방지) ──
 const RECENT_FILE = process.env.AGENT_SKILLS_RECENT_OPENS || path.join(os.homedir(), '.cache', 'agent-skills', 'recent-opens.json');
-const WINDOW_MS = (() => { const v = Number(process.env.AGENT_SKILLS_REOPEN_WINDOW_SEC); return (Number.isFinite(v) && v >= 0 ? v : 600) * 1000; })();
+// 빈 값·숫자 아님·음수는 설정하지 않은 것으로 본다(600초). 0이면 막지 않는다.
+const WINDOW_MS = (() => { const raw = (process.env.AGENT_SKILLS_REOPEN_WINDOW_SEC || '').trim(); const v = raw === '' ? NaN : Number(raw); return (Number.isFinite(v) && v >= 0 ? v : 600) * 1000; })();
 function readRecent() { try { const j = JSON.parse(fs.readFileSync(RECENT_FILE, 'utf8')); return j && typeof j === 'object' && !Array.isArray(j) ? j : {}; } catch { return {}; } }
 function writeRecent(rec) {
   try {
@@ -40,8 +41,22 @@ function writeRecent(rec) {
   } catch (e) { console.error('최근 연 기록 저장 실패(' + RECENT_FILE + '): ' + e.message); }
 }
 // 같은 문서를 가리키는 키: 파일이면 실제 경로(허브 URL·file:// 어느 쪽으로 열어도 같은 키), URL이면 해시를 뺀 URL.
-function keysFor(abs, url) {
+// 허브 URL(<hubUrl>/f/<project-id>/<경로>)이면 등록부로 파일 경로를 되찾는다. 프로젝트 밖으로 나가는 경로는 무시.
+function hubUrlToPath(cfg, url) {
+  const hub = (cfg.values.hubUrl || '').replace(/\/$/, '');
+  if (!hub || !url || !url.startsWith(hub + '/f/')) return null;
+  try {
+    const segs = url.slice(hub.length + 3).split(/[?#]/)[0].split('/').map(decodeURIComponent);
+    const id = segs.shift();
+    const proj = env.loadProjects(cfg).projects.find((x) => x.id === id);
+    if (!proj || !segs.length) return null;
+    const root = path.resolve(proj.path), abs = path.resolve(root, ...segs);
+    return abs.startsWith(root + path.sep) ? abs : null;
+  } catch { return null; }
+}
+function keysFor(abs, url, cfg) {
   const keys = new Set();
+  if (!abs && cfg) abs = hubUrlToPath(cfg, url);
   if (abs) { try { keys.add('file:' + fs.realpathSync(abs)); } catch { keys.add('file:' + abs); } }
   if (/^file:/i.test(url)) { try { const p = fileURLToPath(url.split('#')[0]); keys.add('file:' + (fs.existsSync(p) ? fs.realpathSync(p) : p)); } catch {} }
   else if (url) keys.add('url:' + url.split('#')[0]);
@@ -72,10 +87,11 @@ function keysFor(abs, url) {
     }
   }
   // 임시 서버는 매번 새 주소라 기록하지 않는다(열지 않으면 서버를 띄운 의미가 없다).
-  const keys = server ? [] : keysFor(abs, url);
+  const keys = server ? [] : keysFor(abs, url, cfg);
   const now = Date.now();
   const rec = readRecent();
-  for (const k of Object.keys(rec)) if (!(now - rec[k] < Math.max(WINDOW_MS, 600000))) delete rec[k];
+  // 미래 시각(시계 되돌림·손으로 고친 기록)과 오래된 기록은 버린다.
+  for (const k of Object.keys(rec)) if (!(typeof rec[k] === 'number' && rec[k] <= now && now - rec[k] < Math.max(WINDOW_MS, 600000))) delete rec[k];
   const hit = !print && !force && WINDOW_MS > 0 ? keys.find((k) => now - rec[k] < WINDOW_MS) : undefined;
   if (hit) {
     const lastOpenedAt = new Date(rec[hit]).toISOString();
