@@ -44,7 +44,7 @@ const env = require('./lib/skills-env.cjs');
     const titleCopy = await page.evaluate(() => {
       const btn = document.querySelector('[data-hf-tc-btn]');
       const h1 = document.querySelector('[data-hf-title]') || document.querySelector('h1');
-      return { button: !!btn, nextToTitle: !!(btn && h1 && btn.parentNode === h1.parentNode), pathMeta: !!document.querySelector('meta[name="htmlfy-path"]') };
+      return { button: !!btn, nextToTitle: !!(btn && h1 && (h1.contains(btn) || btn.parentNode === h1.parentNode)) /* 제목 끝 인라인(0005) 또는 옛 배치 */, pathMeta: !!document.querySelector('meta[name="htmlfy-path"]') };
     });
     // GIF 진행 바(2026-12-04 OPS-AGENCY-HTMLFY_SKILL-0002): GIF img 수와 붙은 바 수. 모자라면 실패가 아닌 안내(gifProgressNote).
     const gifProgress = await page.evaluate(async () => {

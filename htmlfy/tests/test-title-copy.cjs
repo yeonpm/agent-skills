@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // htmlfy 제목 복사 부품 시험(OPS-AGENCY-HTMLFY_SKILL-0001).
 // 사용: node htmlfy/tests/test-title-copy.cjs [문서.html]   (기본: htmlfy/examples/example-report.html, playwright 필요)
-// 확인: 부품 존재·접근성 라벨, 아이콘 버튼 상태(기본 흐림·마우스 올림·Tab focus-visible·터치 항상 또렷·성공 체크·복귀·실패 시 체크 없음, OPS-AGENCY-HTMLFY_SKILL-0003), 포커스만으로 복사 안 됨, 버튼 클릭·Enter·Space 복사, 제목 한 번 누르기 복사,
+// 확인: 부품 존재·접근성 라벨, 버튼이 제목 마지막 글자 바로 옆(원래·긴 제목 × 1280·390 × 마우스·터치, OPS-AGENCY-HTMLFY_SKILL-0005), 아이콘 버튼 상태(기본 흐림·마우스 올림·Tab focus-visible·터치 항상 또렷·성공 체크·복귀·실패 시 체크 없음, OPS-AGENCY-HTMLFY_SKILL-0003), 포커스만으로 복사 안 됨, 버튼 클릭·Enter·Space 복사, 제목 한 번 누르기 복사,
 //       드래그·두 번 누르기로 글자 선택 시 복사 안 됨, execCommand 폴백, file://에서 주소 줄 없음,
 //       1280·390 × 라이트·다크 가로 넘침 0·버튼 화면 안·버튼/토스트 대비 AA 4.5 이상.
 'use strict';
@@ -37,12 +37,16 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
       const btn = document.querySelector('[data-hf-tc-btn]');
       return {
         title: (h1.textContent || '').replace(/\s+/g, ' ').trim(),
-        btn: !!btn, label: btn && btn.getAttribute('aria-label'), sameRow: !!btn && btn.parentNode === h1.parentNode,
+        btn: !!btn, label: btn && btn.getAttribute('aria-label'),
+        // 버튼은 제목 안, 마지막 단어와 같은 nowrap 묶음(.hf-tc-tail) 안에 있다(OPS-AGENCY-HTMLFY_SKILL-0005)
+        inTail: !!btn && h1.contains(btn) && !!btn.parentNode.classList && btn.parentNode.classList.contains('hf-tc-tail'),
+        h1Name: h1.getAttribute('aria-label') || '',
         path: (document.querySelector('meta[name="htmlfy-path"]') || {}).content || '',
         repo: (document.querySelector('meta[name="htmlfy-repo"]') || {}).content || '',
       };
     });
-    add('부품 있음·접근성 라벨·제목과 같은 줄', info.btn && info.label && info.sameRow, { label: info.label });
+    add('부품 있음·접근성 라벨·제목 끝 묶음 안', info.btn && info.label && info.inTail, { label: info.label });
+    add('제목 이름에 버튼 라벨이 섞이지 않음', info.h1Name === info.title, { h1Name: info.h1Name });
     const expected = [info.title, '문서: ' + (info.repo ? info.repo + ' ' : '') + info.path, '주소: ' + url.split('#')[0]].join('\n');
     const mark = async () => page.evaluate(() => navigator.clipboard.writeText('SENTINEL'));
     const clip = async () => page.evaluate(() => navigator.clipboard.readText());
@@ -186,6 +190,33 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
         await c.close();
       }
     }
+    // 버튼 위치(OPS-AGENCY-HTMLFY_SKILL-0005, 사용자 2026-12-06 "제목 문자열 마지막 바로 옆에 복사버튼이 위치하게 해줘"):
+    // 원래 제목과 여러 줄로 넘어가는 긴 제목에서 1280·390 × 마우스·터치 모두, 버튼이 제목 마지막 글자와 같은 줄에 있고 사이 간격 0~16px, 가로 넘침 0.
+    const geo = () => {
+      const h = document.querySelector('[data-hf-tc="on"]'), b = document.querySelector('[data-hf-tc-btn]');
+      const tw = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); let t, last = null;
+      while ((t = tw.nextNode())) if (t.textContent.trim()) last = t;
+      const n = last.textContent.replace(/\s+$/, '').length, r = document.createRange();
+      r.setStart(last, n - 1); r.setEnd(last, n);
+      const c = r.getBoundingClientRect(), br = b.getBoundingClientRect();
+      const lines = new Set([...(() => { const q = document.createRange(); q.selectNodeContents(h); return q.getClientRects(); })()].filter((x) => x.width > 1).map((x) => Math.round(x.top))).size;
+      return { gap: Math.round(br.left - c.right), sameLine: br.top < c.bottom && br.bottom > c.top, inView: br.right <= document.documentElement.clientWidth, overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth, lines };
+    };
+    const LONG = '아주 긴 문서 제목이 여러 줄로 넘어갈 때 복사 버튼이 마지막 글자 바로 옆에 붙는지 확인하는 예시 제목 — 소곤 PWA 백그라운드 송출과 음량키 모드 검토';
+    const longFile = path.join(path.dirname(file), '.tc-long-test-' + process.pid + '.html');
+    fs.writeFileSync(longFile, fs.readFileSync(file, 'utf8').replace(/(<h1\b[^>]*>)([\s\S]*?)(<\/h1>)/i, (m, a, b, c) => a + LONG + c));
+    try {
+      for (const [kind, u] of [['원래 제목', url], ['긴 제목', url.replace(/[^/]*$/, encodeURIComponent(path.basename(longFile)))]]) {
+        for (const w of [1280, 390]) for (const touch of [false, true]) {
+          const c = await browser.newContext({ viewport: { width: w, height: 800 }, hasTouch: touch, isMobile: touch });
+          const p = await c.newPage();
+          await p.goto(u); await sleep(150);
+          const g = await p.evaluate(geo);
+          add(`버튼 위치 ${kind} ${w}${touch ? ' 터치' : ''}: 마지막 글자 옆`, g.sameLine && g.gap >= 0 && g.gap <= 16 && g.inView && !g.overflowX && (kind === '원래 제목' || g.lines > 1), g);
+          await c.close();
+        }
+      }
+    } finally { fs.rmSync(longFile, { force: true }); }
   } finally {
     await browser.close();
     server.close();

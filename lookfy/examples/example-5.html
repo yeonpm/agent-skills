@@ -16,18 +16,21 @@
    버튼(OPS-AGENCY-HTMLFY_SKILL-0003, 사용자 선택 2026-12-04 시안 '09 올리면 나타나는 아이콘'): 글자 대신 복사 아이콘(인라인 SVG). 마우스·트랙패드 기기에서는
    평소 흐리게(투명도 .25) 두고 제목 줄에 마우스를 올리거나 버튼에 키보드 포커스가 가면 또렷하게 보인다. 터치 기기(hover:none 또는 pointer:coarse)는 항상 또렷하다.
    흐릴 때도 display·visibility를 바꾸지 않아 탭 순서·화면 읽기 도구에서 그대로 접근된다. 복사 성공 직후에는 체크 아이콘·초록으로 바뀐다(title-copy.js).
+   위치(OPS-AGENCY-HTMLFY_SKILL-0005, 사용자 2026-12-06 "제목 문자열 마지막 바로 옆에 복사버튼이 위치하게 해줘"): 버튼은 줄 오른쪽 끝이 아니라
+   제목 마지막 글자 바로 뒤(인라인)에 둔다. 제목이 여러 줄이면 마지막 줄 끝. 마지막 단어와 버튼을 .hf-tc-tail(nowrap)로 묶어 버튼만 다음 줄로 떨어지지 않는다.
    색은 부품 전용 토큰(문서 토큰과 이름이 겹치지 않게 --hf-tc-*). 대비는 tests/test-title-copy.cjs가 실측한다(버튼 또렷한 상태·성공 상태·토스트·오류 토스트 AA 4.5 이상). */
 :root{--hf-tc-fg:#1d4ed8;--hf-tc-bg:#e0eaff;--hf-tc-ok-fg:#08703a;--hf-tc-ok-bg:#e3f5ea;--hf-tc-toast-bg:#1f2937;--hf-tc-toast-fg:#fff;--hf-tc-err-bg:#b42318;--hf-tc-err-fg:#fff}
 @media (prefers-color-scheme:dark){:root{--hf-tc-fg:#9cbcff;--hf-tc-bg:#1d2b4d;--hf-tc-ok-fg:#6fdc9b;--hf-tc-ok-bg:#143322;--hf-tc-toast-bg:#e5e9ef;--hf-tc-toast-fg:#111418;--hf-tc-err-bg:#ffb4a8;--hf-tc-err-fg:#3d1a16}}
-.hf-tc-row{display:flex;align-items:flex-start;gap:8px}
-.hf-tc-row>h1{flex:1 1 0%;min-width:0;cursor:copy;word-break:keep-all;overflow-wrap:anywhere}
-.hf-tc-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:32px;height:32px;margin-top:.1em;padding:0;color:var(--hf-tc-fg);background:transparent;border:1px solid transparent;border-radius:8px;cursor:copy;opacity:.25;transition:opacity .15s,background-color .15s,border-color .15s}
+.hf-tc-row{display:block}
+.hf-tc-row>h1,h1[data-hf-tc="on"]{cursor:copy;word-break:keep-all;overflow-wrap:anywhere}
+.hf-tc-tail{white-space:nowrap}
+.hf-tc-btn{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box;width:32px;height:32px;margin:-6px 0 -4px .3em;padding:0;font:inherit;line-height:1;color:var(--hf-tc-fg);background:transparent;border:1px solid transparent;border-radius:8px;cursor:copy;opacity:.25;transition:opacity .15s,background-color .15s,border-color .15s}
 .hf-tc-btn svg{display:block;width:18px;height:18px;pointer-events:none}
 .hf-tc-row:hover .hf-tc-btn,.hf-tc-btn:focus-visible,.hf-tc-btn[data-state="ok"]{opacity:1;background:var(--hf-tc-bg)}
 .hf-tc-btn:hover{border-color:var(--hf-tc-fg)}
 .hf-tc-btn:focus-visible{outline:2px solid var(--hf-tc-fg);outline-offset:2px}
 .hf-tc-row .hf-tc-btn[data-state="ok"]{color:var(--hf-tc-ok-fg);background:var(--hf-tc-ok-bg);border-color:var(--hf-tc-ok-fg)}
-@media (hover:none),(pointer:coarse){.hf-tc-btn{opacity:1;width:40px;height:40px;margin-top:0;background:var(--hf-tc-bg)}}
+@media (hover:none),(pointer:coarse){.hf-tc-btn{opacity:1;width:40px;height:40px;margin-top:-10px;margin-bottom:-8px;background:var(--hf-tc-bg)}}
 @media (prefers-reduced-motion:reduce){.hf-tc-btn{transition:none}}
 .hf-tc-toast{position:fixed;left:16px;top:calc(16px + env(safe-area-inset-top,0px));transform:translateY(-4px);max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:var(--hf-tc-toast-bg);color:var(--hf-tc-toast-fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:9px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:2147483000;overflow-wrap:anywhere}
 .hf-tc-toast.show{opacity:1;transform:none}
@@ -37,7 +40,7 @@
 <script>
 /* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001, 사용자 지시 2026-12-03 "htmlfy의 문서 제목 클릭 및 제목 옆에 복사 버튼을 둬서
    어떤 문서인지 파일명과 문서 제목이 복사되게 해줘"). 원본은 이 파일 — htmlfy는 scripts/add-title-copy.cjs, lookfy·dcfy는 build가 인라인으로 넣는다.
-   - 첫 h1(또는 [data-hf-title])을 제목으로 쓰고, 그 옆에 복사 버튼을 붙인다.
+   - 첫 h1(또는 [data-hf-title])을 제목으로 쓰고, 제목 마지막 글자 바로 뒤에 복사 버튼을 붙인다(OPS-AGENCY-HTMLFY_SKILL-0005).
    - 제목을 누르거나 버튼을 누를 때만(클릭·Enter·Space) 복사한다. 드래그·두 번 누르기로 글자를 고른 경우에는 복사하지 않는다.
    - 복사 내용: 제목 / 문서: <저장소> <경로> / 주소: <URL>(http·https로 열었을 때만).
      경로는 <meta name="htmlfy-path">, 저장소 이름은 <meta name="htmlfy-repo">(선택). meta가 없으면 파일 이름만 쓴다.
@@ -65,6 +68,29 @@
     var p = decodeURIComponent(location.pathname || '');
     return p.slice(p.lastIndexOf('/') + 1) || p;
   }
+  // 버튼을 제목 마지막 글자 바로 뒤에 둔다(OPS-AGENCY-HTMLFY_SKILL-0005). 마지막 단어(길면 마지막 글자)와 버튼을
+  // .hf-tc-tail(nowrap)로 묶어 버튼만 다음 줄로 떨어지지 않게 한다. 글자가 없으면 제목 끝에 붙인다.
+  var TAIL_MAX = 12;
+  function placeButton(h1, btn) {
+    var tw = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT, null), t, last = null;
+    while ((t = tw.nextNode())) if (/\S/.test(t.data)) last = t;
+    if (!last) { h1.appendChild(btn); return; }
+    var text = last.data, end = text.replace(/\s+$/, '').length;
+    var start = end;
+    while (start > 0 && !/\s/.test(text.charAt(start - 1))) start--;
+    if (end - start > TAIL_MAX) {
+      start = end - 1;
+      if (start > 0 && /[\uDC00-\uDFFF]/.test(text.charAt(start))) start--; // 서로게이트 쌍(이모지 등)은 함께
+    }
+    var tail = document.createElement('span');
+    tail.className = 'hf-tc-tail';
+    var after = last.splitText(start); // after = 마지막 단어 + 뒤 공백
+    var rest = after.splitText(end - start);
+    tail.appendChild(after);
+    tail.appendChild(btn);
+    rest.parentNode.insertBefore(tail, rest);
+    if (!rest.data) rest.parentNode.removeChild(rest);
+  }
   function init() {
     var h1 = document.querySelector('[data-hf-title]') || document.querySelector('h1');
     if (!h1 || h1.getAttribute('data-hf-tc') === 'on') return;
@@ -84,7 +110,12 @@
     btn.setAttribute('aria-label', TEXT.label);
     btn.title = TEXT.label;
     btn.setAttribute('data-hf-tc-btn', '');
-    row.appendChild(btn);
+    // 화면 읽기 도구가 제목을 읽을 때 버튼 라벨이 섞이지 않게, 제목 글자로 이름을 고정한다(이미 이름이 있으면 둔다)
+    if (!h1.hasAttribute('aria-label') && !h1.hasAttribute('aria-labelledby')) {
+      var name = (h1.textContent || '').replace(/\s+/g, ' ').trim();
+      if (name) h1.setAttribute('aria-label', name);
+    }
+    placeButton(h1, btn);
     var toastEl = document.createElement('div');
     toastEl.className = 'hf-tc-toast';
     toastEl.setAttribute('role', 'status');
@@ -159,7 +190,8 @@
       } else done(fallbackCopy(text));
     }
     // 버튼: <button>이라 클릭·Enter·Space 모두 click 이벤트로 온다
-    btn.addEventListener('click', function (e) { e.preventDefault(); copy(); });
+    // 버튼이 제목 안에 있으므로 제목의 누르기 처리로 번지지 않게 막는다(한 번만 복사)
+    btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); copy(); });
     // 제목: 글자 고르기를 방해하지 않게, 눌렀다 뗀 위치가 DRAG_PX 넘게 움직였거나(드래그),
     // 두 번·세 번 누르기(단어·줄 선택)거나, 제목 안에 선택된 글자가 있으면 복사하지 않는다.
     // 한 번 누르기는 DBL_MS 기다렸다가 복사한다: 그 사이 두 번째 누르기(단어 선택)가 오면 취소한다.

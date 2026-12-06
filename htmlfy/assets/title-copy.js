@@ -1,6 +1,6 @@
 /* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001, 사용자 지시 2026-12-03 "htmlfy의 문서 제목 클릭 및 제목 옆에 복사 버튼을 둬서
    어떤 문서인지 파일명과 문서 제목이 복사되게 해줘"). 원본은 이 파일 — htmlfy는 scripts/add-title-copy.cjs, lookfy·dcfy는 build가 인라인으로 넣는다.
-   - 첫 h1(또는 [data-hf-title])을 제목으로 쓰고, 그 옆에 복사 버튼을 붙인다.
+   - 첫 h1(또는 [data-hf-title])을 제목으로 쓰고, 제목 마지막 글자 바로 뒤에 복사 버튼을 붙인다(OPS-AGENCY-HTMLFY_SKILL-0005).
    - 제목을 누르거나 버튼을 누를 때만(클릭·Enter·Space) 복사한다. 드래그·두 번 누르기로 글자를 고른 경우에는 복사하지 않는다.
    - 복사 내용: 제목 / 문서: <저장소> <경로> / 주소: <URL>(http·https로 열었을 때만).
      경로는 <meta name="htmlfy-path">, 저장소 이름은 <meta name="htmlfy-repo">(선택). meta가 없으면 파일 이름만 쓴다.
@@ -28,6 +28,29 @@
     var p = decodeURIComponent(location.pathname || '');
     return p.slice(p.lastIndexOf('/') + 1) || p;
   }
+  // 버튼을 제목 마지막 글자 바로 뒤에 둔다(OPS-AGENCY-HTMLFY_SKILL-0005). 마지막 단어(길면 마지막 글자)와 버튼을
+  // .hf-tc-tail(nowrap)로 묶어 버튼만 다음 줄로 떨어지지 않게 한다. 글자가 없으면 제목 끝에 붙인다.
+  var TAIL_MAX = 12;
+  function placeButton(h1, btn) {
+    var tw = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT, null), t, last = null;
+    while ((t = tw.nextNode())) if (/\S/.test(t.data)) last = t;
+    if (!last) { h1.appendChild(btn); return; }
+    var text = last.data, end = text.replace(/\s+$/, '').length;
+    var start = end;
+    while (start > 0 && !/\s/.test(text.charAt(start - 1))) start--;
+    if (end - start > TAIL_MAX) {
+      start = end - 1;
+      if (start > 0 && /[\uDC00-\uDFFF]/.test(text.charAt(start))) start--; // 서로게이트 쌍(이모지 등)은 함께
+    }
+    var tail = document.createElement('span');
+    tail.className = 'hf-tc-tail';
+    var after = last.splitText(start); // after = 마지막 단어 + 뒤 공백
+    var rest = after.splitText(end - start);
+    tail.appendChild(after);
+    tail.appendChild(btn);
+    rest.parentNode.insertBefore(tail, rest);
+    if (!rest.data) rest.parentNode.removeChild(rest);
+  }
   function init() {
     var h1 = document.querySelector('[data-hf-title]') || document.querySelector('h1');
     if (!h1 || h1.getAttribute('data-hf-tc') === 'on') return;
@@ -47,7 +70,12 @@
     btn.setAttribute('aria-label', TEXT.label);
     btn.title = TEXT.label;
     btn.setAttribute('data-hf-tc-btn', '');
-    row.appendChild(btn);
+    // 화면 읽기 도구가 제목을 읽을 때 버튼 라벨이 섞이지 않게, 제목 글자로 이름을 고정한다(이미 이름이 있으면 둔다)
+    if (!h1.hasAttribute('aria-label') && !h1.hasAttribute('aria-labelledby')) {
+      var name = (h1.textContent || '').replace(/\s+/g, ' ').trim();
+      if (name) h1.setAttribute('aria-label', name);
+    }
+    placeButton(h1, btn);
     var toastEl = document.createElement('div');
     toastEl.className = 'hf-tc-toast';
     toastEl.setAttribute('role', 'status');
@@ -122,7 +150,8 @@
       } else done(fallbackCopy(text));
     }
     // 버튼: <button>이라 클릭·Enter·Space 모두 click 이벤트로 온다
-    btn.addEventListener('click', function (e) { e.preventDefault(); copy(); });
+    // 버튼이 제목 안에 있으므로 제목의 누르기 처리로 번지지 않게 막는다(한 번만 복사)
+    btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); copy(); });
     // 제목: 글자 고르기를 방해하지 않게, 눌렀다 뗀 위치가 DRAG_PX 넘게 움직였거나(드래그),
     // 두 번·세 번 누르기(단어·줄 선택)거나, 제목 안에 선택된 글자가 있으면 복사하지 않는다.
     // 한 번 누르기는 DBL_MS 기다렸다가 복사한다: 그 사이 두 번째 누르기(단어 선택)가 오면 취소한다.
