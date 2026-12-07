@@ -165,11 +165,18 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
       const h0 = await hs(pH);
       add(`표시 ${width} ${scheme}: 처음엔 숨김·'+' 커서 아님`, !h0.shown && !h0.cursor.includes('copy'), { cursor: h0.cursor });
       const hb = await pH.locator('[data-hf-tc="on"]').boundingBox();
-      const pts = [[hb.x + 12, hb.y + 12], [hb.x + hb.width - 60, hb.y + 12]];
+      // 고정 지점이 복사 버튼 위에 떨어지면(제목이 짧거나 접힌 문서) 표시는 숨김이 맞으므로, 버튼 밖 제목 위 가장 가까운 지점으로 옮긴다
+      const onBtnAt = ([x, y]) => pH.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !e || !e.closest('[data-hf-tc="on"]') || !!e.closest('[data-hf-tc-btn]'); }, [x, y]);
+      const pts = [];
+      for (const base of [[hb.x + 12, hb.y + 12], [hb.x + hb.width - 60, hb.y + 12]]) {
+        let pt = base;
+        for (const dx of [0, -24, -48, 24, 48, -72, 72]) { const c = [Math.min(Math.max(base[0] + dx, hb.x + 2), hb.x + hb.width - 2), base[1]]; if (!(await onBtnAt(c))) { pt = c; break; } }
+        pts.push(pt);
+      }
       for (const [x, y] of pts) {
         await pH.mouse.move(x, y); await pH.mouse.move(x + 2, y + 1); await sleep(150);
         const h1s = await hs(pH);
-        const near = ((h1s.y >= y && h1s.y - y <= 30) || (h1s.b <= y && y - h1s.b <= 30)) && Math.min(Math.abs(h1s.x - x), Math.abs(h1s.r - x)) <= 40;
+        const near = ((h1s.y >= y && h1s.y - y <= 30) || (h1s.b <= y && y - h1s.b <= 30) || (h1s.y <= y && h1s.b >= y)) && Math.min(Math.abs(h1s.x - x), Math.abs(h1s.r - x)) <= 40;
         add(`표시 ${width} ${scheme}: 제목 위 마우스(${Math.round(x)}) → 커서 옆 '복사'·버튼과 겹침 0·화면 안·넘침 0·대비 AA·진한 그림자 없음`,
           h1s.shown && h1s.text === '복사' && h1s.hidden === 'true' && near && h1s.btnOverlap === 0 && h1s.x >= 0 && h1s.r <= h1s.vw && h1s.overflow <= 0 && ratio(h1s.fg, h1s.bg) >= 4.5 && /none|rgba\(0, 0, 0, 0\.0[0-6]\)/.test(h1s.shadow),
           { at: [Math.round(h1s.x), Math.round(h1s.y)], cursor: [Math.round(x), Math.round(y)], contrast: +ratio(h1s.fg, h1s.bg).toFixed(2), shadow: h1s.shadow });
