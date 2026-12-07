@@ -232,7 +232,7 @@
       pending = setTimeout(function () { pending = null; if (!selectedInTitle()) copy(); }, DBL_MS);
     });
     // 커서 옆 '복사' 표시(OPS-AGENCY-HTMLFY_SKILL-0006). 마우스·펜이 제목 글자 위에 있을 때 커서 오른쪽 아래(14, 18px)에 붙는다.
-    // 화면 오른쪽·아래 끝에서는 커서 반대쪽으로 넘긴다. 복사 버튼 위·누르는 중·글자 선택 중·스크롤·터치에서는 숨긴다.
+    // 그 자리가 화면 밖이거나 복사 버튼과 겹치면 커서 왼쪽 아래 → 오른쪽 위 → 왼쪽 위 순으로 옮긴다. 복사 버튼 위·누르는 중·글자 선택 중·스크롤·터치에서는 숨긴다.
     // 키보드로 버튼에 focus-visible이 가면 버튼 오른쪽(공간이 없으면 왼쪽)에 띄운다. 표시는 aria-hidden이고 복사 동작은 바꾸지 않는다.
     var hint = document.createElement('div');
     hint.className = 'hf-tc-hint';
@@ -254,10 +254,20 @@
     }
     function mouseHint(e) {
       if (e.pointerType === 'touch' || (fine && !fine.matches) || e.buttons || selectedInTitle() || btn.contains(e.target)) { hideHint(); return; }
-      var x = e.clientX + HX, y = e.clientY + HY;
-      var w = hint.offsetWidth || 36, vw = document.documentElement.clientWidth || window.innerWidth;
-      if (x + w > vw - EDGE) x = e.clientX - HX - w; // 오른쪽 끝: 커서 왼쪽으로
-      showHintAt(x, y, 'mouse');
+      var cx = e.clientX, cy = e.clientY;
+      var w = hint.offsetWidth || 36, h = hint.offsetHeight || 20;
+      var vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
+      var b = btn.getBoundingClientRect(), PAD = 2;
+      // 후보: 오른쪽 아래(기본) → 왼쪽 아래 → 오른쪽 위 → 왼쪽 위. 화면 안에 들어가고 복사 버튼과 겹치지 않는 첫 자리를 쓴다.
+      var xr = cx + HX, xl = cx - HX - w, up = cy - HY / 2 - h;
+      var cand = [[xr, cy + HY], [xl, cy + HY], [xr, up], [xl, up]];
+      function fits(p) { return p[0] >= EDGE && p[1] >= EDGE && p[0] + w <= vw - EDGE && p[1] + h <= vh - EDGE; }
+      function hitsBtn(p) { return p[0] < b.right + PAD && p[0] + w > b.left - PAD && p[1] < b.bottom + PAD && p[1] + h > b.top - PAD; }
+      var pick = null, i;
+      for (i = 0; i < cand.length && !pick; i++) if (fits(cand[i]) && !hitsBtn(cand[i])) pick = cand[i];
+      for (i = 0; i < cand.length && !pick; i++) if (fits(cand[i])) pick = cand[i];
+      if (!pick) pick = cand[0];
+      showHintAt(pick[0], pick[1], 'mouse');
     }
     h1.addEventListener('pointermove', mouseHint);
     h1.addEventListener('pointerenter', mouseHint);

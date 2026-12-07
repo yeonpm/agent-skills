@@ -169,11 +169,17 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
       for (const [x, y] of pts) {
         await pH.mouse.move(x, y); await pH.mouse.move(x + 2, y + 1); await sleep(150);
         const h1s = await hs(pH);
-        const near = h1s.y >= y && h1s.y - y <= 30 && Math.min(Math.abs(h1s.x - x), Math.abs(h1s.r - x)) <= 40;
-        add(`표시 ${width} ${scheme}: 제목 위 마우스(${Math.round(x)}) → 커서 옆 '복사'·화면 안·넘침 0·대비 AA·진한 그림자 없음`,
-          h1s.shown && h1s.text === '복사' && h1s.hidden === 'true' && near && h1s.x >= 0 && h1s.r <= h1s.vw && h1s.overflow <= 0 && ratio(h1s.fg, h1s.bg) >= 4.5 && /none|rgba\(0, 0, 0, 0\.0[0-6]\)/.test(h1s.shadow),
+        const near = ((h1s.y >= y && h1s.y - y <= 30) || (h1s.b <= y && y - h1s.b <= 30)) && Math.min(Math.abs(h1s.x - x), Math.abs(h1s.r - x)) <= 40;
+        add(`표시 ${width} ${scheme}: 제목 위 마우스(${Math.round(x)}) → 커서 옆 '복사'·버튼과 겹침 0·화면 안·넘침 0·대비 AA·진한 그림자 없음`,
+          h1s.shown && h1s.text === '복사' && h1s.hidden === 'true' && near && h1s.btnOverlap === 0 && h1s.x >= 0 && h1s.r <= h1s.vw && h1s.overflow <= 0 && ratio(h1s.fg, h1s.bg) >= 4.5 && /none|rgba\(0, 0, 0, 0\.0[0-6]\)/.test(h1s.shadow),
           { at: [Math.round(h1s.x), Math.round(h1s.y)], cursor: [Math.round(x), Math.round(y)], contrast: +ratio(h1s.fg, h1s.bg).toFixed(2), shadow: h1s.shadow });
       }
+      // 클린트 QA 비차단 1(2026-12-07): 커서가 버튼 바로 왼쪽 위(왼쪽 3px·위 3px)에 있어도 표시가 버튼을 덮지 않음
+      const bb = await pH.locator('[data-hf-tc-btn]').boundingBox();
+      await pH.mouse.move(bb.x - 3, bb.y - 3); await pH.mouse.move(bb.x - 3, bb.y - 2); await sleep(150);
+      const hn = await hs(pH);
+      const onTitle = await pH.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest('[data-hf-tc="on"]') && !e.closest('[data-hf-tc-btn]'); }, [bb.x - 3, bb.y - 2]);
+      add(`표시 ${width} ${scheme}: 버튼 바로 왼쪽 위 커서 → 표시가 버튼과 겹침 0·화면 안`, !onTitle ? !hn.shown || hn.btnOverlap === 0 : hn.shown && hn.btnOverlap === 0 && hn.x >= 0 && hn.y >= 0 && hn.r <= hn.vw && hn.b <= hn.vh, { onTitle, at: [Math.round(hn.x), Math.round(hn.y)], btnOverlap: hn.btnOverlap });
       await pH.hover('[data-hf-tc-btn]'); await sleep(150);
       add(`표시 ${width} ${scheme}: 복사 버튼 위 → 숨김(버튼과 헷갈리지 않게)`, !(await hs(pH)).shown);
       await pH.mouse.move(hb.x + 12, hb.y + 12); await sleep(100); await pH.mouse.down(); await pH.mouse.move(hb.x + 40, hb.y + 14, { steps: 4 }); await sleep(100);
@@ -194,6 +200,26 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
       await pH.keyboard.press('Tab'); await sleep(150);
       add(`표시 ${width} ${scheme}: 포커스가 떠나면 숨김`, !(await hs(pH)).shown);
       await cH.close();
+    }
+    // 클린트 QA 비차단 1: 390에서 제목이 접혀 버튼이 아랫줄 앞쪽에 올 때, 첫째 줄 첫 글자 위 커서 → 표시가 버튼을 덮지 않음
+    for (const scheme of ['light', 'dark']) {
+      const cW = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+      const pW = await cW.newPage();
+      await pW.goto(url); await pW.mouse.move(1, 843); await sleep(150);
+      // 버튼이 둘째 줄 첫머리에 오도록 제목 폭을 줄인다(첫 글자 위 커서와 버튼이 세로로 가까운 경우)
+      const geo = await pW.evaluate(() => {
+        const h = document.querySelector('[data-hf-tc="on"]'), b = document.querySelector('[data-hf-tc-btn]');
+        const tail = b.closest('.hf-tc-tail') || b;
+        for (let w = 380; w >= 60; w -= 2) { h.style.maxWidth = w + 'px'; const hr = h.getBoundingClientRect(), br = tail.getBoundingClientRect(); if (br.left - hr.left < 70 && br.top > hr.top + 8) break; }
+        const hr = h.getBoundingClientRect(), br = b.getBoundingClientRect();
+        const rg = document.createRange(); const tw = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); let tn = tw.nextNode(); while (tn && !tn.textContent.trim()) tn = tw.nextNode();
+        let c = null; if (tn) { const i = tn.textContent.search(/\S/); rg.setStart(tn, i); rg.setEnd(tn, i + 1); c = rg.getBoundingClientRect(); }
+        return { wrapped: br.top > hr.top + 8, btnLeft: br.left - hr.left, c: c && { x: c.left + c.width / 2, y: c.top + c.height / 2 } };
+      });
+      await pW.mouse.move(geo.c.x, geo.c.y); await pW.mouse.move(geo.c.x + 1, geo.c.y); await sleep(150);
+      const hw = await hs(pW);
+      add(`표시 390 ${scheme}: 제목 두 줄·버튼 아랫줄 앞쪽 → 첫 글자 위 커서의 표시가 버튼과 겹침 0·화면 안`, geo.wrapped && hw.shown && hw.btnOverlap === 0 && hw.x >= 0 && hw.y >= 0 && hw.r <= hw.vw && hw.b <= hw.vh && hw.overflow <= 0, { ...geo, at: [Math.round(hw.x), Math.round(hw.y)], btnOverlap: hw.btnOverlap });
+      await cW.close();
     }
     for (const scheme of ['light', 'dark']) {
       const cT = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: scheme });
