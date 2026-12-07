@@ -201,6 +201,24 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
       add(`표시 ${width} ${scheme}: 포커스가 떠나면 숨김`, !(await hs(pH)).shown);
       await cH.close();
     }
+    // 클린트 2차 QA 비차단(2026-12-07): 제목 전체를 4px 간격으로 훑어도 표시가 버튼과 겹치는 지점 0, 화면 밖 0(좁은 화면 왼쪽 위 구석 포함)
+    for (const width of [390, 1280]) {
+      const cS = await browser.newContext({ viewport: { width, height: 800 } });
+      const pS = await cS.newPage();
+      await pS.goto(url); await sleep(150);
+      const sb = await pS.locator('[data-hf-tc="on"]').boundingBox();
+      let shown = 0, overlap = 0, outside = 0; const bad = [];
+      for (let yy = sb.y + 1; yy < sb.y + sb.height - 1; yy += 4) for (let xx = sb.x + 1; xx < Math.min(width - 1, sb.x + sb.width - 1); xx += 4) {
+        await pS.mouse.move(xx, yy);
+        const q = await hs(pS);
+        if (!q.shown) continue;
+        shown++;
+        if (q.btnOverlap > 0) { overlap++; if (bad.length < 3) bad.push({ cur: [Math.round(xx), Math.round(yy)], at: [Math.round(q.x), Math.round(q.y)] }); }
+        if (q.x < 0 || q.y < 0 || q.r > q.vw || q.b > q.vh) outside++;
+      }
+      add(`표시 ${width} 제목 전체 4px 훑기 → 버튼과 겹침 0·화면 밖 0`, shown > 50 && overlap === 0 && outside === 0, { shown, overlap, outside, bad });
+      await cS.close();
+    }
     // 클린트 QA 비차단 1: 390에서 제목이 접혀 버튼이 아랫줄 앞쪽에 올 때, 첫째 줄 첫 글자 위 커서 → 표시가 버튼을 덮지 않음
     for (const scheme of ['light', 'dark']) {
       const cW = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });

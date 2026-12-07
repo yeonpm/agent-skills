@@ -6,7 +6,7 @@
 <title>결정 문서 예시</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cstyle%3E.h%20*%7Bfill%3A%23fff!important%3Bstroke%3A%23fff!important%3Bstroke-width%3A4.5px!important%3Bstroke-linejoin%3Around%3Bstroke-linecap%3Around%7D%3C%2Fstyle%3E%3Cg%20class%3D%22h%22%3E%3Cg%20transform%3D%22rotate(-6%2016%2016)%22%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%2220%22%20height%3D%2225%22%20rx%3D%222%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%231f2937%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M10%2016h12M10%2020h12M10%2024h7%22%20fill%3D%22none%22%20stroke%3D%22%231f2937%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M3%205.5l18-2.5%201%205.5-18%202.5z%22%20fill%3D%22%23fab005%22%20fill-opacity%3D%22.85%22%20stroke%3D%22%231f2937%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(-6%2016%2016)%22%3E%3Crect%20x%3D%226%22%20y%3D%224%22%20width%3D%2220%22%20height%3D%2225%22%20rx%3D%222%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%231f2937%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M10%2016h12M10%2020h12M10%2024h7%22%20fill%3D%22none%22%20stroke%3D%22%231f2937%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M3%205.5l18-2.5%201%205.5-18%202.5z%22%20fill%3D%22%23fab005%22%20fill-opacity%3D%22.85%22%20stroke%3D%22%231f2937%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <meta name="htmlfy-path" content="dcfy/examples/example-decisions.html">
-<meta name="htmlfy-repo" content="as-0006">
+<meta name="htmlfy-repo" content="as-0006b">
 <!-- htmlfy:title-copy:start -->
 <style>
 /* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001). 원본은 이 파일 — htmlfy는 scripts/add-title-copy.cjs, lookfy·dcfy는 build가 인라인으로 넣는다(scripts/lib/title-copy.cjs).
@@ -232,7 +232,7 @@
       pending = setTimeout(function () { pending = null; if (!selectedInTitle()) copy(); }, DBL_MS);
     });
     // 커서 옆 '복사' 표시(OPS-AGENCY-HTMLFY_SKILL-0006). 마우스·펜이 제목 글자 위에 있을 때 커서 오른쪽 아래(14, 18px)에 붙는다.
-    // 그 자리가 화면 밖이거나 복사 버튼과 겹치면 커서 왼쪽 아래 → 오른쪽 위 → 왼쪽 위 순으로 옮긴다. 복사 버튼 위·누르는 중·글자 선택 중·스크롤·터치에서는 숨긴다.
+    // 그 자리가 화면 밖이거나 복사 버튼과 겹치면 커서 왼쪽 아래 → 오른쪽 위 → 왼쪽 위 → 커서 옆 같은 높이 순으로 옮긴다. 복사 버튼 위·누르는 중·글자 선택 중·스크롤·터치에서는 숨긴다.
     // 키보드로 버튼에 focus-visible이 가면 버튼 오른쪽(공간이 없으면 왼쪽)에 띄운다. 표시는 aria-hidden이고 복사 동작은 바꾸지 않는다.
     var hint = document.createElement('div');
     hint.className = 'hf-tc-hint';
@@ -258,14 +258,25 @@
       var w = hint.offsetWidth || 36, h = hint.offsetHeight || 20;
       var vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
       var b = btn.getBoundingClientRect(), PAD = 2;
-      // 후보: 오른쪽 아래(기본) → 왼쪽 아래 → 오른쪽 위 → 왼쪽 위. 화면 안에 들어가고 복사 버튼과 겹치지 않는 첫 자리를 쓴다.
-      var xr = cx + HX, xl = cx - HX - w, up = cy - HY / 2 - h;
-      var cand = [[xr, cy + HY], [xl, cy + HY], [xr, up], [xl, up]];
+      // 후보: 오른쪽 아래(기본) → 왼쪽 아래 → 오른쪽 위 → 왼쪽 위 → 오른쪽 같은 높이 → 왼쪽 같은 높이.
+      // 화면 안에 들어가고 복사 버튼과 겹치지 않는 첫 자리를 쓴다. 아래 보조 후보까지 봐도 그런 자리가 없으면 화면 안 자리 중 가장 덜 겹치는 곳을 쓴다.
+      var xr = cx + HX, xl = cx - HX - w, up = cy - HY / 2 - h, mid = cy - h / 2;
+      // 그래도 막히면(좁은 화면 구석, 버튼 바로 위 가장자리) 화면 안으로 당긴 커서 위·아래, 버튼 오른쪽·왼쪽 옆을 본다.
+      var xc = Math.min(Math.max(EDGE, cx - w / 2), vw - EDGE - w);
+      var cand = [[xr, cy + HY], [xl, cy + HY], [xr, up], [xl, up], [xr, mid], [xl, mid],
+        [xc, up], [xc, cy + HY], [b.right + PAD + 4, mid], [b.left - PAD - 4 - w, mid]];
       function fits(p) { return p[0] >= EDGE && p[1] >= EDGE && p[0] + w <= vw - EDGE && p[1] + h <= vh - EDGE; }
-      function hitsBtn(p) { return p[0] < b.right + PAD && p[0] + w > b.left - PAD && p[1] < b.bottom + PAD && p[1] + h > b.top - PAD; }
-      var pick = null, i;
-      for (i = 0; i < cand.length && !pick; i++) if (fits(cand[i]) && !hitsBtn(cand[i])) pick = cand[i];
-      for (i = 0; i < cand.length && !pick; i++) if (fits(cand[i])) pick = cand[i];
+      function hitArea(p) {
+        var ox = Math.min(p[0] + w, b.right + PAD) - Math.max(p[0], b.left - PAD), oy = Math.min(p[1] + h, b.bottom + PAD) - Math.max(p[1], b.top - PAD);
+        return ox > 0 && oy > 0 ? ox * oy : 0;
+      }
+      var pick = null, best = Infinity, i, a;
+      for (i = 0; i < cand.length; i++) {
+        if (!fits(cand[i])) continue;
+        a = hitArea(cand[i]);
+        if (a < best) { best = a; pick = cand[i]; }
+        if (a === 0) break;
+      }
       if (!pick) pick = cand[0];
       showHintAt(pick[0], pick[1], 'mouse');
     }
