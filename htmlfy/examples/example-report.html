@@ -41,21 +41,28 @@ footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
    흐릴 때도 display·visibility를 바꾸지 않아 탭 순서·화면 읽기 도구에서 그대로 접근된다. 복사 성공 직후에는 체크 아이콘·초록으로 바뀐다(title-copy.js).
    위치(OPS-AGENCY-HTMLFY_SKILL-0005, 사용자 2026-12-06 "제목 문자열 마지막 바로 옆에 복사버튼이 위치하게 해줘"): 버튼은 줄 오른쪽 끝이 아니라
    제목 마지막 글자 바로 뒤(인라인)에 둔다. 제목이 여러 줄이면 마지막 줄 끝. 마지막 단어와 버튼을 .hf-tc-tail(nowrap)로 묶어 버튼만 다음 줄로 떨어지지 않는다.
+   커서 옆 '복사' 표시(OPS-AGENCY-HTMLFY_SKILL-0006, 사용자 2026-12-07 "문서제목에 마우스 올리면 마우스 옆에 + 표시가 나와. 보사 표시 나오게 해줘." / "복사표시"):
+   '+' 모양은 cursor:copy였다. 제목·버튼 커서를 pointer로 바꾸고, 마우스·펜(hover 가능 기기)으로 제목 글자 위에 있을 때 커서 오른쪽 아래에
+   작은 '복사' 표시(.hf-tc-hint)를 따라 붙인다. 복사 버튼 위·누르는 중·글자 선택 중·스크롤·터치에서는 숨긴다(버튼과 겹치지 않게).
+   키보드로 버튼에 포커스(focus-visible)가 가면 같은 표시를 버튼 오른쪽에 띄운다. 표시는 aria-hidden(버튼 aria-label이 이름이다). 진한 그림자 없음(SEC-AGENCY-RULES-0032).
    색은 부품 전용 토큰(문서 토큰과 이름이 겹치지 않게 --hf-tc-*). 대비는 tests/test-title-copy.cjs가 실측한다(버튼 또렷한 상태·성공 상태·토스트·오류 토스트 AA 4.5 이상). */
 :root{--hf-tc-fg:#1d4ed8;--hf-tc-bg:#e0eaff;--hf-tc-ok-fg:#08703a;--hf-tc-ok-bg:#e3f5ea;--hf-tc-toast-bg:#1f2937;--hf-tc-toast-fg:#fff;--hf-tc-err-bg:#b42318;--hf-tc-err-fg:#fff}
 @media (prefers-color-scheme:dark){:root{--hf-tc-fg:#9cbcff;--hf-tc-bg:#1d2b4d;--hf-tc-ok-fg:#6fdc9b;--hf-tc-ok-bg:#143322;--hf-tc-toast-bg:#e5e9ef;--hf-tc-toast-fg:#111418;--hf-tc-err-bg:#ffb4a8;--hf-tc-err-fg:#3d1a16}}
 .hf-tc-row{display:block}
-.hf-tc-row>h1,h1[data-hf-tc="on"]{cursor:copy;word-break:keep-all;overflow-wrap:anywhere}
+.hf-tc-row>h1,h1[data-hf-tc="on"]{cursor:pointer;word-break:keep-all;overflow-wrap:anywhere}
 .hf-tc-tail{white-space:nowrap}
 .hf-tc-wj::before{content:"\2060"}
-.hf-tc-btn{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box;width:32px;height:32px;margin:-6px 0 -4px .3em;padding:0;font:inherit;line-height:1;color:var(--hf-tc-fg);background:transparent;border:1px solid transparent;border-radius:8px;cursor:copy;opacity:.25;transition:opacity .15s,background-color .15s,border-color .15s}
+.hf-tc-btn{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box;width:32px;height:32px;margin:-6px 0 -4px .3em;padding:0;font:inherit;line-height:1;color:var(--hf-tc-fg);background:transparent;border:1px solid transparent;border-radius:8px;cursor:pointer;opacity:.25;transition:opacity .15s,background-color .15s,border-color .15s}
 .hf-tc-btn svg{display:block;width:18px;height:18px;pointer-events:none}
 .hf-tc-row:hover .hf-tc-btn,.hf-tc-btn:focus-visible,.hf-tc-btn[data-state="ok"]{opacity:1;background:var(--hf-tc-bg)}
 .hf-tc-btn:hover{border-color:var(--hf-tc-fg)}
 .hf-tc-btn:focus-visible{outline:2px solid var(--hf-tc-fg);outline-offset:2px}
 .hf-tc-row .hf-tc-btn[data-state="ok"]{color:var(--hf-tc-ok-fg);background:var(--hf-tc-ok-bg);border-color:var(--hf-tc-ok-fg)}
 @media (hover:none),(pointer:coarse){.hf-tc-btn{opacity:1;width:40px;height:40px;margin-top:-10px;margin-bottom:-8px;background:var(--hf-tc-bg)}}
-@media (prefers-reduced-motion:reduce){.hf-tc-btn{transition:none}}
+.hf-tc-hint{position:fixed;left:0;top:0;z-index:2147483001;box-sizing:border-box;padding:2px 7px;border:1px solid var(--hf-tc-fg);border-radius:6px;background:var(--hf-tc-bg);color:var(--hf-tc-fg);font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;white-space:nowrap;pointer-events:none;user-select:none;opacity:0;visibility:hidden;transition:opacity .1s}
+.hf-tc-hint.show{opacity:1;visibility:visible}
+@media (hover:none),(pointer:coarse){.hf-tc-hint.show[data-via="mouse"]{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.hf-tc-btn,.hf-tc-hint{transition:none}}
 .hf-tc-toast{position:fixed;left:16px;top:calc(16px + env(safe-area-inset-top,0px));transform:translateY(-4px);max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:var(--hf-tc-toast-bg);color:var(--hf-tc-toast-fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:9px 14px;border-radius:10px;border:1px solid rgba(127,127,127,.35);box-shadow:0 1px 2px rgba(0,0,0,.06);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:2147483000;overflow-wrap:anywhere}
 .hf-tc-toast.show{opacity:1;transform:none}
 .hf-tc-toast.err{background:var(--hf-tc-err-bg);color:var(--hf-tc-err-fg)}
@@ -74,7 +81,8 @@ footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
   var TEXT = {
     label: '문서 제목과 파일 경로 복사',
     ok: '문서 제목과 파일 경로를 복사했습니다',
-    fail: '복사 실패 — 제목과 경로를 직접 선택해 복사하세요'
+    fail: '복사 실패 — 제목과 경로를 직접 선택해 복사하세요',
+    hint: '복사'
   };
   // 아이콘(인라인 SVG, 외부 요청 없음). 화면 읽기 도구는 버튼의 aria-label을 읽는다(SVG는 aria-hidden).
   var ICON = {
@@ -247,6 +255,48 @@ footer{margin-top:40px;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
       if (selectedInTitle()) return;
       pending = setTimeout(function () { pending = null; if (!selectedInTitle()) copy(); }, DBL_MS);
     });
+    // 커서 옆 '복사' 표시(OPS-AGENCY-HTMLFY_SKILL-0006). 마우스·펜이 제목 글자 위에 있을 때 커서 오른쪽 아래(14, 18px)에 붙는다.
+    // 화면 오른쪽·아래 끝에서는 커서 반대쪽으로 넘긴다. 복사 버튼 위·누르는 중·글자 선택 중·스크롤·터치에서는 숨긴다.
+    // 키보드로 버튼에 focus-visible이 가면 버튼 오른쪽(공간이 없으면 왼쪽)에 띄운다. 표시는 aria-hidden이고 복사 동작은 바꾸지 않는다.
+    var hint = document.createElement('div');
+    hint.className = 'hf-tc-hint';
+    hint.textContent = TEXT.hint;
+    hint.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(hint);
+    var HX = 14, HY = 18, EDGE = 4;
+    var fine = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
+    function hideHint() { hint.classList.remove('show'); hint.removeAttribute('data-via'); }
+    function showHintAt(x, y, via) {
+      hint.setAttribute('data-via', via);
+      hint.classList.add('show');
+      var w = hint.offsetWidth, h = hint.offsetHeight;
+      var vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
+      if (x + w > vw - EDGE) x = Math.max(EDGE, vw - EDGE - w);
+      if (y + h > vh - EDGE) y = Math.max(EDGE, vh - EDGE - h);
+      hint.style.left = Math.round(Math.max(EDGE, x)) + 'px';
+      hint.style.top = Math.round(Math.max(EDGE, y)) + 'px';
+    }
+    function mouseHint(e) {
+      if (e.pointerType === 'touch' || (fine && !fine.matches) || e.buttons || selectedInTitle() || btn.contains(e.target)) { hideHint(); return; }
+      var x = e.clientX + HX, y = e.clientY + HY;
+      var w = hint.offsetWidth || 36, vw = document.documentElement.clientWidth || window.innerWidth;
+      if (x + w > vw - EDGE) x = e.clientX - HX - w; // 오른쪽 끝: 커서 왼쪽으로
+      showHintAt(x, y, 'mouse');
+    }
+    h1.addEventListener('pointermove', mouseHint);
+    h1.addEventListener('pointerenter', mouseHint);
+    h1.addEventListener('pointerleave', function () { if (hint.getAttribute('data-via') === 'mouse') hideHint(); });
+    h1.addEventListener('pointerdown', hideHint);
+    window.addEventListener('scroll', function () { if (hint.getAttribute('data-via') === 'mouse') hideHint(); }, { passive: true });
+    btn.addEventListener('focus', function () {
+      var fv = false; try { fv = btn.matches(':focus-visible'); } catch (e) { fv = false; }
+      if (!fv) return;
+      var r = btn.getBoundingClientRect(), w = hint.offsetWidth || 36;
+      var vw = document.documentElement.clientWidth || window.innerWidth;
+      var x = r.right + 8 + w <= vw - EDGE ? r.right + 8 : r.left - 8 - w;
+      showHintAt(x, r.top + (r.height - (hint.offsetHeight || 20)) / 2, 'focus');
+    });
+    btn.addEventListener('blur', function () { if (hint.getAttribute('data-via') === 'focus') hideHint(); });
     window.__htmlfyTitleCopy = { text: copyText, copy: copy };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
