@@ -10,7 +10,8 @@
   var TEXT = {
     label: '문서 제목과 파일 경로 복사',
     ok: '문서 제목과 파일 경로를 복사했습니다',
-    fail: '복사 실패 — 제목과 경로를 직접 선택해 복사하세요'
+    fail: '복사 실패 — 제목과 경로를 직접 선택해 복사하세요',
+    hint: '복사'
   };
   // 아이콘(인라인 SVG, 외부 요청 없음). 화면 읽기 도구는 버튼의 aria-label을 읽는다(SVG는 aria-hidden).
   var ICON = {
@@ -183,6 +184,48 @@
       if (selectedInTitle()) return;
       pending = setTimeout(function () { pending = null; if (!selectedInTitle()) copy(); }, DBL_MS);
     });
+    // 커서 옆 '복사' 표시(OPS-AGENCY-HTMLFY_SKILL-0006). 마우스·펜이 제목 글자 위에 있을 때 커서 오른쪽 아래(14, 18px)에 붙는다.
+    // 화면 오른쪽·아래 끝에서는 커서 반대쪽으로 넘긴다. 복사 버튼 위·누르는 중·글자 선택 중·스크롤·터치에서는 숨긴다.
+    // 키보드로 버튼에 focus-visible이 가면 버튼 오른쪽(공간이 없으면 왼쪽)에 띄운다. 표시는 aria-hidden이고 복사 동작은 바꾸지 않는다.
+    var hint = document.createElement('div');
+    hint.className = 'hf-tc-hint';
+    hint.textContent = TEXT.hint;
+    hint.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(hint);
+    var HX = 14, HY = 18, EDGE = 4;
+    var fine = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
+    function hideHint() { hint.classList.remove('show'); hint.removeAttribute('data-via'); }
+    function showHintAt(x, y, via) {
+      hint.setAttribute('data-via', via);
+      hint.classList.add('show');
+      var w = hint.offsetWidth, h = hint.offsetHeight;
+      var vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
+      if (x + w > vw - EDGE) x = Math.max(EDGE, vw - EDGE - w);
+      if (y + h > vh - EDGE) y = Math.max(EDGE, vh - EDGE - h);
+      hint.style.left = Math.round(Math.max(EDGE, x)) + 'px';
+      hint.style.top = Math.round(Math.max(EDGE, y)) + 'px';
+    }
+    function mouseHint(e) {
+      if (e.pointerType === 'touch' || (fine && !fine.matches) || e.buttons || selectedInTitle() || btn.contains(e.target)) { hideHint(); return; }
+      var x = e.clientX + HX, y = e.clientY + HY;
+      var w = hint.offsetWidth || 36, vw = document.documentElement.clientWidth || window.innerWidth;
+      if (x + w > vw - EDGE) x = e.clientX - HX - w; // 오른쪽 끝: 커서 왼쪽으로
+      showHintAt(x, y, 'mouse');
+    }
+    h1.addEventListener('pointermove', mouseHint);
+    h1.addEventListener('pointerenter', mouseHint);
+    h1.addEventListener('pointerleave', function () { if (hint.getAttribute('data-via') === 'mouse') hideHint(); });
+    h1.addEventListener('pointerdown', hideHint);
+    window.addEventListener('scroll', function () { if (hint.getAttribute('data-via') === 'mouse') hideHint(); }, { passive: true });
+    btn.addEventListener('focus', function () {
+      var fv = false; try { fv = btn.matches(':focus-visible'); } catch (e) { fv = false; }
+      if (!fv) return;
+      var r = btn.getBoundingClientRect(), w = hint.offsetWidth || 36;
+      var vw = document.documentElement.clientWidth || window.innerWidth;
+      var x = r.right + 8 + w <= vw - EDGE ? r.right + 8 : r.left - 8 - w;
+      showHintAt(x, r.top + (r.height - (hint.offsetHeight || 20)) / 2, 'focus');
+    });
+    btn.addEventListener('blur', function () { if (hint.getAttribute('data-via') === 'focus') hideHint(); });
     window.__htmlfyTitleCopy = { text: copyText, copy: copy };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

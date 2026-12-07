@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // htmlfy 제목 복사 부품 시험(OPS-AGENCY-HTMLFY_SKILL-0001).
 // 사용: node htmlfy/tests/test-title-copy.cjs [문서.html]   (기본: htmlfy/examples/example-report.html, playwright 필요)
-// 확인: 부품 존재·접근성 라벨, 버튼이 제목 마지막 글자 바로 옆(원래·긴 제목 × 1280·390 × 마우스·터치, OPS-AGENCY-HTMLFY_SKILL-0005), 아이콘 버튼 상태(기본 흐림·마우스 올림·Tab focus-visible·터치 항상 또렷·성공 체크·복귀·실패 시 체크 없음, OPS-AGENCY-HTMLFY_SKILL-0003), 포커스만으로 복사 안 됨, 버튼 클릭·Enter·Space 복사, 제목 한 번 누르기 복사,
+// 확인: 부품 존재·접근성 라벨, 커서 옆 '복사' 표시(마우스·버튼 위·드래그·스크롤·키보드·터치, OPS-AGENCY-HTMLFY_SKILL-0006), 버튼이 제목 마지막 글자 바로 옆(원래·긴 제목 × 1280·390 × 마우스·터치, OPS-AGENCY-HTMLFY_SKILL-0005), 아이콘 버튼 상태(기본 흐림·마우스 올림·Tab focus-visible·터치 항상 또렷·성공 체크·복귀·실패 시 체크 없음, OPS-AGENCY-HTMLFY_SKILL-0003), 포커스만으로 복사 안 됨, 버튼 클릭·Enter·Space 복사, 제목 한 번 누르기 복사,
 //       드래그·두 번 누르기로 글자 선택 시 복사 안 됨, execCommand 폴백, file://에서 주소 줄 없음,
 //       1280·390 × 라이트·다크 가로 넘침 0·버튼 화면 안·버튼/토스트 대비 AA 4.5 이상.
 'use strict';
@@ -144,6 +144,66 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
       const s5 = await st(pI);
       add(`${scheme} 복사 실패 → 체크 안 됨(오류 토스트만)`, s5.icon === 'copy' && !s5.state, { icon: s5.icon });
       await cI.close();
+    }
+    // 커서 옆 '복사' 표시(OPS-AGENCY-HTMLFY_SKILL-0006, 사용자 2026-12-07 "문서제목에 마우스 올리면 마우스 옆에 + 표시가 나와. 보사 표시 나오게 해줘."):
+    // '+'(cursor:copy) 대신 pointer, 제목 위 마우스 → 커서 오른쪽 아래 '복사' 표시, 버튼 위·밖·누르는 중·스크롤 → 숨김,
+    // 키보드 focus-visible → 버튼 옆 표시(버튼과 겹치지 않음), 터치 → 표시 없음, 1280·390 × 라이트·다크 화면 안·넘침 0·대비 AA·진한 그림자 없음.
+    const hs = (p) => p.evaluate(() => {
+      const t = document.querySelector('.hf-tc-hint'); const cs = getComputedStyle(t); const r = t.getBoundingClientRect();
+      const b = document.querySelector('[data-hf-tc-btn]').getBoundingClientRect();
+      return { shown: cs.visibility === 'visible' && +cs.opacity > 0.5, text: t.textContent, hidden: t.getAttribute('aria-hidden'), via: t.getAttribute('data-via'),
+        x: r.left, y: r.top, r: r.right, b: r.bottom, vw: document.documentElement.clientWidth, vh: innerHeight, fg: cs.color, bg: cs.backgroundColor, shadow: cs.boxShadow,
+        btnOverlap: Math.max(0, Math.min(b.right, r.right) - Math.max(b.left, r.left)) * Math.max(0, Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top)),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        cursor: [getComputedStyle(document.querySelector('[data-hf-tc="on"]')).cursor, getComputedStyle(document.querySelector('[data-hf-tc-btn]')).cursor] };
+    });
+    for (const width of [1280, 390]) for (const scheme of ['light', 'dark']) {
+      const cH = await browser.newContext({ viewport: { width, height: 844 }, colorScheme: scheme });
+      await cH.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+      const pH = await cH.newPage();
+      await pH.goto(url); await pH.mouse.move(1, 843); await sleep(150);
+      const h0 = await hs(pH);
+      add(`표시 ${width} ${scheme}: 처음엔 숨김·'+' 커서 아님`, !h0.shown && !h0.cursor.includes('copy'), { cursor: h0.cursor });
+      const hb = await pH.locator('[data-hf-tc="on"]').boundingBox();
+      const pts = [[hb.x + 12, hb.y + 12], [hb.x + hb.width - 60, hb.y + 12]];
+      for (const [x, y] of pts) {
+        await pH.mouse.move(x, y); await pH.mouse.move(x + 2, y + 1); await sleep(150);
+        const h1s = await hs(pH);
+        const near = h1s.y >= y && h1s.y - y <= 30 && Math.min(Math.abs(h1s.x - x), Math.abs(h1s.r - x)) <= 40;
+        add(`표시 ${width} ${scheme}: 제목 위 마우스(${Math.round(x)}) → 커서 옆 '복사'·화면 안·넘침 0·대비 AA·진한 그림자 없음`,
+          h1s.shown && h1s.text === '복사' && h1s.hidden === 'true' && near && h1s.x >= 0 && h1s.r <= h1s.vw && h1s.overflow <= 0 && ratio(h1s.fg, h1s.bg) >= 4.5 && /none|rgba\(0, 0, 0, 0\.0[0-6]\)/.test(h1s.shadow),
+          { at: [Math.round(h1s.x), Math.round(h1s.y)], cursor: [Math.round(x), Math.round(y)], contrast: +ratio(h1s.fg, h1s.bg).toFixed(2), shadow: h1s.shadow });
+      }
+      await pH.hover('[data-hf-tc-btn]'); await sleep(150);
+      add(`표시 ${width} ${scheme}: 복사 버튼 위 → 숨김(버튼과 헷갈리지 않게)`, !(await hs(pH)).shown);
+      await pH.mouse.move(hb.x + 12, hb.y + 12); await sleep(100); await pH.mouse.down(); await pH.mouse.move(hb.x + 40, hb.y + 14, { steps: 4 }); await sleep(100);
+      add(`표시 ${width} ${scheme}: 누르는 중(드래그) → 숨김`, !(await hs(pH)).shown);
+      await pH.mouse.up(); await pH.mouse.move(1, 843); await sleep(150);
+      await pH.evaluate(() => window.getSelection().removeAllRanges());
+      add(`표시 ${width} ${scheme}: 제목 밖으로 나가면 숨김`, !(await hs(pH)).shown);
+      await pH.mouse.move(hb.x + 12, hb.y + 12); await pH.mouse.move(hb.x + 14, hb.y + 13); await sleep(100);
+      await pH.evaluate(() => window.dispatchEvent(new Event('scroll'))); await sleep(100);
+      add(`표시 ${width} ${scheme}: 스크롤 → 숨김`, !(await hs(pH)).shown);
+      await pH.mouse.move(1, 843);
+      await pH.evaluate(() => { if (document.activeElement) document.activeElement.blur(); window.scrollTo(0, 0); });
+      let reached = false;
+      for (let i = 0; i < 40 && !reached; i++) { await pH.keyboard.press('Tab'); reached = await pH.evaluate(() => !!document.activeElement && document.activeElement.hasAttribute('data-hf-tc-btn')); }
+      await sleep(150);
+      const hf = await hs(pH);
+      add(`표시 ${width} ${scheme}: 키보드 포커스 → 버튼 옆 '복사'·버튼과 겹침 0·화면 안`, reached && hf.shown && hf.via === 'focus' && hf.btnOverlap === 0 && hf.x >= 0 && hf.r <= hf.vw && hf.overflow <= 0, { reached, via: hf.via, btnOverlap: hf.btnOverlap });
+      await pH.keyboard.press('Tab'); await sleep(150);
+      add(`표시 ${width} ${scheme}: 포커스가 떠나면 숨김`, !(await hs(pH)).shown);
+      await cH.close();
+    }
+    for (const scheme of ['light', 'dark']) {
+      const cT = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: scheme });
+      const pT = await cT.newPage();
+      await pT.goto(url); await sleep(150);
+      const tb = await pT.locator('[data-hf-tc="on"]').boundingBox();
+      await pT.touchscreen.tap(tb.x + 12, tb.y + 12); await sleep(400);
+      const ht = await hs(pT);
+      add(`표시 터치 ${scheme}: 누른 뒤에도 '복사' 표시 남지 않음`, !ht.shown && ht.overflow <= 0, { via: ht.via });
+      await cT.close();
     }
     // 터치 기기(pointer: coarse, hover: none 흉내) → 항상 또렷
     for (const scheme of ['light', 'dark']) {
