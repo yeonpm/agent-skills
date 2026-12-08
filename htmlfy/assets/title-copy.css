@@ -19,10 +19,10 @@
 .hf-tc-wj::before{content:"\2060"}
 .hf-tc-btn{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box;width:32px;height:32px;margin:-6px 0 -4px .3em;padding:0;font:inherit;line-height:1;color:var(--hf-tc-fg);background:transparent;border:1px solid transparent;border-radius:8px;cursor:pointer;opacity:.25;transition:opacity .15s,background-color .15s,border-color .15s}
 .hf-tc-btn svg{display:block;width:18px;height:18px;pointer-events:none}
-.hf-tc-row:hover .hf-tc-btn,.hf-tc-btn:focus-visible,.hf-tc-btn[data-state="ok"]{opacity:1;background:var(--hf-tc-bg)}
+.hf-tc-row:hover .hf-tc-btn,.hf-tc-bar:hover .hf-tc-btn,.hf-tc-btn:focus-visible,.hf-tc-btn[data-state="ok"]{opacity:1;background:var(--hf-tc-bg)}
 .hf-tc-btn:hover{border-color:var(--hf-tc-fg)}
 .hf-tc-btn:focus-visible{outline:2px solid var(--hf-tc-fg);outline-offset:2px}
-.hf-tc-row .hf-tc-btn[data-state="ok"]{color:var(--hf-tc-ok-fg);background:var(--hf-tc-ok-bg);border-color:var(--hf-tc-ok-fg)}
+.hf-tc-row .hf-tc-btn[data-state="ok"],.hf-tc-bar .hf-tc-btn[data-state="ok"]{color:var(--hf-tc-ok-fg);background:var(--hf-tc-ok-bg);border-color:var(--hf-tc-ok-fg)}
 @media (hover:none),(pointer:coarse){.hf-tc-btn{opacity:1;width:40px;height:40px;margin-top:-10px;margin-bottom:-8px;background:var(--hf-tc-bg)}}
 .hf-tc-hint{position:fixed;left:0;top:0;z-index:2147483001;box-sizing:border-box;padding:2px 7px;border:1px solid var(--hf-tc-fg);border-radius:6px;background:var(--hf-tc-bg);color:var(--hf-tc-fg);font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;white-space:nowrap;pointer-events:none;user-select:none;opacity:0;visibility:hidden;transition:opacity .1s}
 .hf-tc-hint.show{opacity:1;visibility:visible}
@@ -32,3 +32,18 @@
 .hf-tc-toast.show{opacity:1;transform:none}
 .hf-tc-toast.err{background:var(--hf-tc-err-bg);color:var(--hf-tc-err-fg)}
 .hf-tc-sr{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip:rect(0 0 0 0)}
+/* 고정 제목 바(OPS-AGENCY-HTMLFY_SKILL-0007, 사용자 2026-12-08 "문서 상단 제목이 스크롤해도 위에계속 있게 해줘. 공간 넘 차지하지는 않게. 한줄정도 높이로"):
+   제목(h1)이 화면 위로 지나가면 맨 위에 한 줄 높이(40px, 터치 44px) 바로 제목과 복사 버튼을 보인다. 버튼은 제목 글자 바로 뒤(0005와 같음), 긴 제목은 말줄임, 전체 제목은 title 속성.
+   색은 문서 body 배경·글자색(title-copy.js가 --hf-tc-bar-bg/fg로 넣음). 진한 그림자 없이 아래 1px 선만. z는 토스트·'복사' 표시보다 아래.
+   하단 패널(lookfy #mp-panel·dcfy #panel)과 그 토스트는 화면 아래라 겹치지 않는다. 제목 복사 토스트는 바 아래에 뜬다.
+   앵커(#id)로 이동할 때 바에 가려지지 않게 id가 있는 요소에 scroll-margin-top을 준다. */
+:root{--hf-tc-bar-h:40px}
+@media (hover:none),(pointer:coarse){:root{--hf-tc-bar-h:44px}}
+html.hf-tc-has-bar [id]{scroll-margin-top:calc(var(--hf-tc-bar-h) + 8px)}
+.hf-tc-bar{position:fixed;left:0;right:0;top:0;z-index:2147482990;box-sizing:border-box;height:var(--hf-tc-bar-h);display:flex;align-items:center;gap:4px;padding:0 8px 0 16px;background:var(--hf-tc-bar-bg,#fff);color:var(--hf-tc-bar-fg,#111418);border-bottom:1px solid rgba(127,127,127,.3);font:600 15px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .12s,transform .12s,visibility .12s}
+@media (prefers-color-scheme:dark){.hf-tc-bar{background:var(--hf-tc-bar-bg,#111418);color:var(--hf-tc-bar-fg,#e5e9ef)}}
+.hf-tc-bar.show{opacity:1;visibility:visible;transform:none}
+.hf-tc-bar-title{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.hf-tc-bar .hf-tc-btn{flex:none;margin:0}
+@media (hover:none),(pointer:coarse){.hf-tc-bar .hf-tc-btn{width:36px;height:36px;margin:0}}
+@media (prefers-reduced-motion:reduce){.hf-tc-bar{transition:none}}

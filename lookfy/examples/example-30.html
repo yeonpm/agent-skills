@@ -7,7 +7,7 @@
 <meta name="mp-path" content="~/.claude/skills/lookfy/examples/example-30.html">
 <meta name="lookfy-count" content="30">
 <meta name="htmlfy-path" content="lookfy/examples/example-30.html">
-<meta name="htmlfy-repo" content="as-0006c">
+<meta name="htmlfy-repo" content="as-0007">
 <!-- htmlfy:title-copy:start -->
 <style>
 /* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001). 원본은 이 파일 — htmlfy는 scripts/add-title-copy.cjs, lookfy·dcfy는 build가 인라인으로 넣는다(scripts/lib/title-copy.cjs).
@@ -31,10 +31,10 @@
 .hf-tc-wj::before{content:"\2060"}
 .hf-tc-btn{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;box-sizing:border-box;width:32px;height:32px;margin:-6px 0 -4px .3em;padding:0;font:inherit;line-height:1;color:var(--hf-tc-fg);background:transparent;border:1px solid transparent;border-radius:8px;cursor:pointer;opacity:.25;transition:opacity .15s,background-color .15s,border-color .15s}
 .hf-tc-btn svg{display:block;width:18px;height:18px;pointer-events:none}
-.hf-tc-row:hover .hf-tc-btn,.hf-tc-btn:focus-visible,.hf-tc-btn[data-state="ok"]{opacity:1;background:var(--hf-tc-bg)}
+.hf-tc-row:hover .hf-tc-btn,.hf-tc-bar:hover .hf-tc-btn,.hf-tc-btn:focus-visible,.hf-tc-btn[data-state="ok"]{opacity:1;background:var(--hf-tc-bg)}
 .hf-tc-btn:hover{border-color:var(--hf-tc-fg)}
 .hf-tc-btn:focus-visible{outline:2px solid var(--hf-tc-fg);outline-offset:2px}
-.hf-tc-row .hf-tc-btn[data-state="ok"]{color:var(--hf-tc-ok-fg);background:var(--hf-tc-ok-bg);border-color:var(--hf-tc-ok-fg)}
+.hf-tc-row .hf-tc-btn[data-state="ok"],.hf-tc-bar .hf-tc-btn[data-state="ok"]{color:var(--hf-tc-ok-fg);background:var(--hf-tc-ok-bg);border-color:var(--hf-tc-ok-fg)}
 @media (hover:none),(pointer:coarse){.hf-tc-btn{opacity:1;width:40px;height:40px;margin-top:-10px;margin-bottom:-8px;background:var(--hf-tc-bg)}}
 .hf-tc-hint{position:fixed;left:0;top:0;z-index:2147483001;box-sizing:border-box;padding:2px 7px;border:1px solid var(--hf-tc-fg);border-radius:6px;background:var(--hf-tc-bg);color:var(--hf-tc-fg);font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;white-space:nowrap;pointer-events:none;user-select:none;opacity:0;visibility:hidden;transition:opacity .1s}
 .hf-tc-hint.show{opacity:1;visibility:visible}
@@ -44,6 +44,21 @@
 .hf-tc-toast.show{opacity:1;transform:none}
 .hf-tc-toast.err{background:var(--hf-tc-err-bg);color:var(--hf-tc-err-fg)}
 .hf-tc-sr{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip:rect(0 0 0 0)}
+/* 고정 제목 바(OPS-AGENCY-HTMLFY_SKILL-0007, 사용자 2026-12-08 "문서 상단 제목이 스크롤해도 위에계속 있게 해줘. 공간 넘 차지하지는 않게. 한줄정도 높이로"):
+   제목(h1)이 화면 위로 지나가면 맨 위에 한 줄 높이(40px, 터치 44px) 바로 제목과 복사 버튼을 보인다. 버튼은 제목 글자 바로 뒤(0005와 같음), 긴 제목은 말줄임, 전체 제목은 title 속성.
+   색은 문서 body 배경·글자색(title-copy.js가 --hf-tc-bar-bg/fg로 넣음). 진한 그림자 없이 아래 1px 선만. z는 토스트·'복사' 표시보다 아래.
+   하단 패널(lookfy #mp-panel·dcfy #panel)과 그 토스트는 화면 아래라 겹치지 않는다. 제목 복사 토스트는 바 아래에 뜬다.
+   앵커(#id)로 이동할 때 바에 가려지지 않게 id가 있는 요소에 scroll-margin-top을 준다. */
+:root{--hf-tc-bar-h:40px}
+@media (hover:none),(pointer:coarse){:root{--hf-tc-bar-h:44px}}
+html.hf-tc-has-bar [id]{scroll-margin-top:calc(var(--hf-tc-bar-h) + 8px)}
+.hf-tc-bar{position:fixed;left:0;right:0;top:0;z-index:2147482990;box-sizing:border-box;height:var(--hf-tc-bar-h);display:flex;align-items:center;gap:4px;padding:0 8px 0 16px;background:var(--hf-tc-bar-bg,#fff);color:var(--hf-tc-bar-fg,#111418);border-bottom:1px solid rgba(127,127,127,.3);font:600 15px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .12s,transform .12s,visibility .12s}
+@media (prefers-color-scheme:dark){.hf-tc-bar{background:var(--hf-tc-bar-bg,#111418);color:var(--hf-tc-bar-fg,#e5e9ef)}}
+.hf-tc-bar.show{opacity:1;visibility:visible;transform:none}
+.hf-tc-bar-title{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.hf-tc-bar .hf-tc-btn{flex:none;margin:0}
+@media (hover:none),(pointer:coarse){.hf-tc-bar .hf-tc-btn{width:36px;height:36px;margin:0}}
+@media (prefers-reduced-motion:reduce){.hf-tc-bar{transition:none}}
 </style>
 <script>
 /* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001, 사용자 지시 2026-12-03 "htmlfy의 문서 제목 클릭 및 제목 옆에 복사 버튼을 둬서
@@ -138,6 +153,54 @@
       if (name) h1.setAttribute('aria-label', name);
     }
     placeButton(h1, btn);
+    // 고정 제목 바(OPS-AGENCY-HTMLFY_SKILL-0007, 사용자 2026-12-08 "문서 상단 제목이 스크롤해도 위에계속 있게 해줘. 공간 넘 차지하지는 않게. 한줄정도 높이로"):
+    // 제목이 화면 위로 완전히 지나가면 화면 맨 위에 한 줄 높이 바(제목 글자 + 같은 복사 버튼)를 띄운다. 긴 제목은 한 줄 말줄임,
+    // 전체 제목은 title 속성으로 본다. 바의 제목 글자는 aria-hidden(본문 h1이 제목이다), 버튼은 같은 이름(aria-label)으로 키보드·화면 읽기에 열린다.
+    // 바가 숨어 있을 때는 visibility:hidden이라 탭 순서에 들어가지 않는다. 색은 문서 body의 배경·글자색을 따라간다(진한 그림자 없음, 아래 1px 선).
+    var bar = document.createElement('div');
+    bar.className = 'hf-tc-bar';
+    bar.setAttribute('data-hf-tc-bar', '');
+    var barTitle = document.createElement('span');
+    barTitle.className = 'hf-tc-bar-title';
+    barTitle.setAttribute('aria-hidden', 'true');
+    var barBtn = btn.cloneNode(true);
+    barBtn.removeAttribute('data-hf-tc-btn');
+    barBtn.setAttribute('data-hf-tc-bar-btn', '');
+    bar.appendChild(barTitle);
+    bar.appendChild(barBtn);
+    document.body.appendChild(bar);
+    document.documentElement.classList.add('hf-tc-has-bar');
+    function syncBarText() {
+      var t = (h1.textContent || '').replace(/\s+/g, ' ').trim();
+      barTitle.textContent = t;
+      barTitle.title = t;
+    }
+    function syncBarColors() {
+      var bg = '', fg = '', els = [document.body, document.documentElement], i, cs;
+      for (i = 0; i < els.length && !bg; i++) {
+        cs = getComputedStyle(els[i]);
+        if (cs.backgroundColor && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor)) bg = cs.backgroundColor;
+      }
+      fg = getComputedStyle(document.body).color;
+      if (bg) bar.style.setProperty('--hf-tc-bar-bg', bg); else bar.style.removeProperty('--hf-tc-bar-bg');
+      if (fg) bar.style.setProperty('--hf-tc-bar-fg', fg);
+    }
+    function barOn() { return bar.classList.contains('show'); }
+    var barRaf = 0;
+    function updateBar() {
+      barRaf = 0;
+      var on = h1.getBoundingClientRect().bottom < 0;
+      if (on === barOn()) return;
+      bar.classList.toggle('show', on);
+      document.documentElement.classList.toggle('hf-tc-bar-on', on);
+      if (!on && document.activeElement === barBtn) barBtn.blur();
+    }
+    syncBarText();
+    syncBarColors();
+    updateBar();
+    window.addEventListener('scroll', function () { if (!barRaf) barRaf = requestAnimationFrame(updateBar); }, { passive: true });
+    window.addEventListener('resize', function () { if (!barRaf) barRaf = requestAnimationFrame(updateBar); });
+    if (window.matchMedia) { var mqDark = window.matchMedia('(prefers-color-scheme: dark)'); if (mqDark.addEventListener) mqDark.addEventListener('change', function () { setTimeout(syncBarColors, 0); }); }
     var toastEl = document.createElement('div');
     toastEl.className = 'hf-tc-toast';
     toastEl.setAttribute('role', 'status');
@@ -149,12 +212,14 @@
     function place() {
       var gap = 8, edge = 16;
       var r = row.getBoundingClientRect();
-      var b = btn.getBoundingClientRect();
+      var b = (barOn() ? barBtn : btn).getBoundingClientRect();
+      // 고정 제목 바가 떠 있으면 바 아래부터 쓴다(바와 겹치지 않게)
+      var topMin = barOn() ? bar.getBoundingClientRect().bottom + gap : edge;
       var w = toastEl.offsetWidth, h = toastEl.offsetHeight;
       var vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
       var left = Math.min(Math.max(b.right - w, edge), Math.max(edge, vw - edge - w));
       var top;
-      if (r.bottom < edge) top = edge;
+      if (r.bottom < topMin) top = topMin;
       else if (r.bottom + gap + h <= vh - edge) top = r.bottom + gap;
       else top = Math.max(edge, r.top - gap - h);
       toastEl.style.left = Math.round(left) + 'px';
@@ -194,9 +259,11 @@
     // 복사 성공 직후 OK_MS 동안 체크 아이콘(초록). 실패면 복사 아이콘 그대로 두고 오류 토스트만.
     var okTimer;
     function setIcon(ok) {
-      btn.innerHTML = ok ? ICON.ok : ICON.copy;
-      btn.setAttribute('data-icon', ok ? 'ok' : 'copy');
-      if (ok) btn.setAttribute('data-state', 'ok'); else btn.removeAttribute('data-state');
+      [btn, barBtn].forEach(function (x) {
+        x.innerHTML = ok ? ICON.ok : ICON.copy;
+        x.setAttribute('data-icon', ok ? 'ok' : 'copy');
+        if (ok) x.setAttribute('data-state', 'ok'); else x.removeAttribute('data-state');
+      });
     }
     function done(ok) {
       document.documentElement.setAttribute('data-hf-tc-state', ok ? 'ok' : 'fail');
@@ -214,6 +281,7 @@
     // 버튼: <button>이라 클릭·Enter·Space 모두 click 이벤트로 온다
     // 버튼이 제목 안에 있으므로 제목의 누르기 처리로 번지지 않게 막는다(한 번만 복사)
     btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); copy(); });
+    barBtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); copy(); });
     // 제목: 글자 고르기를 방해하지 않게, 눌렀다 뗀 위치가 DRAG_PX 넘게 움직였거나(드래그),
     // 두 번·세 번 누르기(단어·줄 선택)거나, 제목 안에 선택된 글자가 있으면 복사하지 않는다.
     // 한 번 누르기는 DBL_MS 기다렸다가 복사한다: 그 사이 두 번째 누르기(단어 선택)가 오면 취소한다.
@@ -221,17 +289,18 @@
     var pending = null;
     function selectedInTitle() {
       var sel = window.getSelection && window.getSelection();
-      return !!(sel && !sel.isCollapsed && sel.toString().trim() && sel.containsNode(h1, true));
+      return !!(sel && !sel.isCollapsed && sel.toString().trim() && (sel.containsNode(h1, true) || sel.containsNode(barTitle, true)));
     }
-    h1.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
-    h1.addEventListener('click', function (e) {
+    function pressDown(e) { down = { x: e.clientX, y: e.clientY }; }
+    function pressClick(e) {
       var start = down; down = null;
       clearTimeout(pending); pending = null;
       if (e.detail > 1) return;
       if (start && (Math.abs(e.clientX - start.x) > DRAG_PX || Math.abs(e.clientY - start.y) > DRAG_PX)) return;
       if (selectedInTitle()) return;
       pending = setTimeout(function () { pending = null; if (!selectedInTitle()) copy(); }, DBL_MS);
-    });
+    }
+    [h1, barTitle].forEach(function (el) { el.addEventListener('pointerdown', pressDown); el.addEventListener('click', pressClick); });
     // 커서 옆 '복사' 표시(OPS-AGENCY-HTMLFY_SKILL-0006). 마우스·펜이 제목 글자 위에 있을 때 커서 오른쪽 아래(14, 18px)에 붙는다.
     // 그 자리가 화면 밖이거나 복사 버튼·떠 있는 토스트와 겹치면 다른 자리로 옮기고, 피할 자리가 없으면 숨긴다. 복사 버튼 위·누르는 중·글자 선택 중·스크롤·터치에서는 숨긴다.
     // 키보드로 버튼에 focus-visible이 가면 버튼 오른쪽(공간이 없으면 왼쪽)에 띄운다. 표시는 aria-hidden이고 복사 동작은 바꾸지 않는다.
@@ -254,17 +323,20 @@
       hint.style.top = Math.round(Math.max(EDGE, y)) + 'px';
     }
     function mouseHint(e) {
-      if (e.pointerType === 'touch' || (fine && !fine.matches) || e.buttons || selectedInTitle() || btn.contains(e.target)) { hideHint(); return; }
+      if (e.pointerType === 'touch' || (fine && !fine.matches) || e.buttons || selectedInTitle() || btn.contains(e.target) || barBtn.contains(e.target)) { hideHint(); return; }
       var cx = e.clientX, cy = e.clientY;
       var w = hint.offsetWidth || 36, h = hint.offsetHeight || 20;
       var vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
-      var b = btn.getBoundingClientRect(), PAD = 2;
+      var inBar = bar.contains(e.target);
+      var b = (inBar ? barBtn : btn).getBoundingClientRect(), PAD = 2;
       // 피할 것: 복사 버튼과 지금 떠 있는 토스트(제목 복사·dcfy·lookfy). 토스트는 화면에 보일 때만 센다.
-      var avoid = [b], ts = document.querySelectorAll('.hf-tc-toast, #toast, #mp-toast'), k, tr, tcs;
+      // 고정 제목 바가 떠 있으면 바의 복사 버튼도 피한다.
+      var avoid = [btn.getBoundingClientRect()], ts = document.querySelectorAll('.hf-tc-toast, #toast, #mp-toast'), k, tr, tcs;
       for (k = 0; k < ts.length; k++) {
         tcs = getComputedStyle(ts[k]); tr = ts[k].getBoundingClientRect();
         if (tcs.display !== 'none' && tcs.visibility === 'visible' && parseFloat(tcs.opacity) > 0.05 && tr.width > 0 && tr.height > 0) avoid.push(tr);
       }
+      if (barOn()) avoid.push(barBtn.getBoundingClientRect());
       // 후보: 오른쪽 아래(기본) → 왼쪽 아래 → 오른쪽 위 → 왼쪽 위 → 오른쪽 같은 높이 → 왼쪽 같은 높이.
       // 그래도 막히면(좁은 화면 구석, 버튼 바로 위 가장자리) 화면 안으로 당긴 커서 위·아래, 버튼 오른쪽·왼쪽 옆을 본다.
       // 화면 안에 들어가고 피할 것과 겹치지 않는 첫 자리를 쓴다. 그런 자리가 없으면(스크롤로 제목이 화면 위 끝에 걸린 경우 등) 표시를 숨긴다.
@@ -285,21 +357,26 @@
       if (!pick) { hideHint(); return; }
       showHintAt(pick[0], pick[1], 'mouse');
     }
-    h1.addEventListener('pointermove', mouseHint);
-    h1.addEventListener('pointerenter', mouseHint);
-    h1.addEventListener('pointerleave', function () { if (hint.getAttribute('data-via') === 'mouse') hideHint(); });
-    h1.addEventListener('pointerdown', hideHint);
-    window.addEventListener('scroll', function () { if (hint.getAttribute('data-via') === 'mouse') hideHint(); }, { passive: true });
-    btn.addEventListener('focus', function () {
-      var fv = false; try { fv = btn.matches(':focus-visible'); } catch (e) { fv = false; }
-      if (!fv) return;
-      var r = btn.getBoundingClientRect(), w = hint.offsetWidth || 36;
-      var vw = document.documentElement.clientWidth || window.innerWidth;
-      var x = r.right + 8 + w <= vw - EDGE ? r.right + 8 : r.left - 8 - w;
-      showHintAt(x, r.top + (r.height - (hint.offsetHeight || 20)) / 2, 'focus');
+    [h1, barTitle].forEach(function (el) {
+      el.addEventListener('pointermove', mouseHint);
+      el.addEventListener('pointerenter', mouseHint);
+      el.addEventListener('pointerleave', function () { if (hint.getAttribute('data-via') === 'mouse') hideHint(); });
+      el.addEventListener('pointerdown', hideHint);
     });
-    btn.addEventListener('blur', function () { if (hint.getAttribute('data-via') === 'focus') hideHint(); });
-    window.__htmlfyTitleCopy = { text: copyText, copy: copy };
+    window.addEventListener('scroll', function () { if (hint.getAttribute('data-via') === 'mouse') hideHint(); }, { passive: true });
+    [btn, barBtn].forEach(function (bt) {
+      bt.addEventListener('focus', function () {
+        var fv = false; try { fv = bt.matches(':focus-visible'); } catch (e) { fv = false; }
+        if (!fv) return;
+        var r = bt.getBoundingClientRect(), w = hint.offsetWidth || 36;
+        var vw = document.documentElement.clientWidth || window.innerWidth;
+        var x = r.right + 8 + w <= vw - EDGE ? r.right + 8 : r.left - 8 - w;
+        // 바 버튼은 화면 맨 위라 옆자리가 버튼과 같은 높이다. 바 안에 그대로 둔다.
+        showHintAt(x, r.top + (r.height - (hint.offsetHeight || 20)) / 2, 'focus');
+      });
+      bt.addEventListener('blur', function () { if (hint.getAttribute('data-via') === 'focus') hideHint(); });
+    });
+    window.__htmlfyTitleCopy = { text: copyText, copy: copy, bar: bar };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
