@@ -226,6 +226,52 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
       add(`표시 ${width} 제목 전체 4px 훑기 → 버튼과 겹침 0·화면 밖 0`, shown > 50 && overlap === 0 && outside === 0, { shown, overlap, outside, bad });
       await cS.close();
     }
+    // 클린트 3차 QA 비차단 N1·N2(2026-12-08): 스크롤 상태(제목이 화면 위 6px)와 토스트가 떠 있는 상태에서도 4px 훑기 겹침 0
+    // 피할 대상: 복사 버튼, 보이는 토스트(.hf-tc-toast·#toast·#mp-toast). 피할 자리가 없으면 표시를 숨기는 것이 정상.
+    const sweep = async (pg, w, opts = {}) => {
+      const r0 = await pg.locator('[data-hf-tc="on"]').boundingBox();
+      let shown = 0, overlap = 0, outside = 0, toastSeen = 0, n = 0; const bad = [];
+      const y0 = Math.max(r0.y + 1, 1), y1 = Math.min(r0.y + r0.height - 1, 799);
+      for (let yy = y0; yy < y1; yy += 4) for (let xx = r0.x + 1; xx < Math.min(w - 1, r0.x + r0.width - 1); xx += 4) {
+        if (opts.toast && n++ % 25 === 0) await pg.evaluate(() => { const b = document.querySelector('[data-hf-tc-btn]'); b.click(); });
+        await pg.mouse.move(xx, yy);
+        const q = await pg.evaluate(() => {
+          const t = document.querySelector('.hf-tc-hint'); const cs = getComputedStyle(t);
+          if (!(cs.visibility === 'visible' && +cs.opacity > 0.5)) return null;
+          const a = t.getBoundingClientRect(); const obs = [document.querySelector('[data-hf-tc-btn]')];
+          let tv = 0;
+          for (const e of document.querySelectorAll('.hf-tc-toast, #toast, #mp-toast')) { const es = getComputedStyle(e); const r = e.getBoundingClientRect(); if (es.display !== 'none' && es.visibility === 'visible' && +es.opacity > 0.05 && r.width && r.height) { obs.push(e); tv++; } }
+          let ov = 0;
+          for (const e of obs) { const r = e.getBoundingClientRect(); ov += Math.max(0, Math.min(a.right, r.right) - Math.max(a.left, r.left)) * Math.max(0, Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top)); }
+          return { ov, tv, x: a.left, y: a.top, r: a.right, b: a.bottom, vw: document.documentElement.clientWidth, vh: innerHeight };
+        });
+        if (!q) continue;
+        shown++; if (q.tv) toastSeen++;
+        if (q.ov > 0) { overlap++; if (bad.length < 3) bad.push({ cur: [Math.round(xx), Math.round(yy)], at: [Math.round(q.x), Math.round(q.y)], ov: q.ov }); }
+        if (q.x < 0 || q.y < 0 || q.r > q.vw || q.b > q.vh) outside++;
+      }
+      return { shown, overlap, outside, toastSeen, bad };
+    };
+    for (const width of [390, 1280]) {
+      const cS = await browser.newContext({ viewport: { width, height: 800 } });
+      await cS.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+      const pS = await cS.newPage();
+      await pS.goto(url); await sleep(150);
+      // 스크롤: 제목 윗변이 화면 위 6px에 오게 한다(문서가 짧으면 아래 여백을 붙여 스크롤이 되게 함)
+      const sc = await pS.evaluate(() => {
+        const h = document.querySelector('[data-hf-tc="on"]');
+        document.body.style.paddingBottom = (innerHeight * 2) + 'px';
+        window.scrollTo(0, h.getBoundingClientRect().top + scrollY - 6);
+        return Math.round(h.getBoundingClientRect().top);
+      });
+      await sleep(150);
+      const rs = await sweep(pS, width);
+      add(`표시 ${width} 스크롤(제목 위끝 ${sc}px) 4px 훑기 → 버튼과 겹침 0·화면 밖 0`, sc <= 8 && rs.shown > 20 && rs.overlap === 0 && rs.outside === 0, { top: sc, ...rs });
+      await pS.evaluate(() => window.scrollTo(0, 0)); await sleep(150);
+      const rt = await sweep(pS, width, { toast: true });
+      add(`표시 ${width} 토스트 떠 있는 중 4px 훑기 → 버튼·토스트와 겹침 0·화면 밖 0`, rt.toastSeen > 20 && rt.overlap === 0 && rt.outside === 0, rt);
+      await cS.close();
+    }
     // 클린트 QA 비차단 1: 390에서 제목이 접혀 버튼이 아랫줄 앞쪽에 올 때, 첫째 줄 첫 글자 위 커서 → 표시가 버튼을 덮지 않음
     for (const scheme of ['light', 'dark']) {
       const cW = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
