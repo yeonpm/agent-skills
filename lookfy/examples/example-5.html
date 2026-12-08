@@ -48,10 +48,10 @@
    제목(h1)이 화면 위로 지나가면 맨 위에 한 줄 높이(40px, 터치 44px) 바로 제목과 복사 버튼을 보인다. 버튼은 제목 글자 바로 뒤(0005와 같음), 긴 제목은 말줄임, 전체 제목은 title 속성.
    색은 문서 body 배경·글자색(title-copy.js가 --hf-tc-bar-bg/fg로 넣음). 진한 그림자 없이 아래 1px 선만. z는 토스트·'복사' 표시보다 아래.
    하단 패널(lookfy #mp-panel·dcfy #panel)과 그 토스트는 화면 아래라 겹치지 않는다. 제목 복사 토스트는 바 아래에 뜬다.
-   앵커(#id)로 이동할 때 바에 가려지지 않게 id가 있는 요소에 scroll-margin-top을 준다. */
+   앵커(#id) 이동과 키보드 초점 이동(Tab·Shift+Tab)으로 스크롤될 때 바에 가려지지 않게 문서 스크롤 상자에 scroll-padding-top을 준다(WCAG 2.4.11). */
 :root{--hf-tc-bar-h:40px}
 @media (hover:none),(pointer:coarse){:root{--hf-tc-bar-h:44px}}
-html.hf-tc-has-bar [id]{scroll-margin-top:calc(var(--hf-tc-bar-h) + 8px)}
+html.hf-tc-has-bar{scroll-padding-top:calc(var(--hf-tc-bar-h) + 8px)}
 .hf-tc-bar{position:fixed;left:0;right:0;top:0;z-index:2147482990;box-sizing:border-box;height:var(--hf-tc-bar-h);display:flex;align-items:center;gap:4px;padding:0 8px 0 16px;background:var(--hf-tc-bar-bg,#fff);color:var(--hf-tc-bar-fg,#111418);border-bottom:1px solid rgba(127,127,127,.3);font:600 15px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .12s,transform .12s,visibility .12s}
 @media (prefers-color-scheme:dark){.hf-tc-bar{background:var(--hf-tc-bar-bg,#111418);color:var(--hf-tc-bar-fg,#e5e9ef)}}
 .hf-tc-bar.show{opacity:1;visibility:visible;transform:none}
@@ -344,6 +344,12 @@ html.hf-tc-has-bar [id]{scroll-margin-top:calc(var(--hf-tc-bar-h) + 8px)}
       var xc = Math.min(Math.max(EDGE, cx - w / 2), vw - EDGE - w);
       var cand = [[xr, cy + HY], [xl, cy + HY], [xr, up], [xl, up], [xr, mid], [xl, mid],
         [xc, up], [xc, cy + HY], [b.right + PAD + 4, mid], [b.left - PAD - 4 - w, mid]];
+      // 고정 제목 바 위에서는 바 안 같은 높이(오른쪽 → 왼쪽 → 바 버튼 오른쪽)를 먼저 쓴다. 바 아래 본문 링크를 덮지 않게(클린트 QA N1).
+      // 짧은 제목에서 커서가 왼쪽 끝 가까이 있으면 오른쪽은 바 버튼, 왼쪽은 화면 밖이라 바 버튼 오른쪽 자리를 쓴다.
+      if (inBar && barOn()) {
+        var br = bar.getBoundingClientRect(), bm = Math.min(Math.max(br.top + EDGE, mid), br.bottom - h - 1);
+        cand.unshift([xr, bm], [xl, bm], [b.right + PAD + 4, bm]);
+      }
       function fits(p) { return p[0] >= EDGE && p[1] >= EDGE && p[0] + w <= vw - EDGE && p[1] + h <= vh - EDGE; }
       function hits(p) {
         for (var n = 0; n < avoid.length; n++) {

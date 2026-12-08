@@ -281,6 +281,12 @@
       var xc = Math.min(Math.max(EDGE, cx - w / 2), vw - EDGE - w);
       var cand = [[xr, cy + HY], [xl, cy + HY], [xr, up], [xl, up], [xr, mid], [xl, mid],
         [xc, up], [xc, cy + HY], [b.right + PAD + 4, mid], [b.left - PAD - 4 - w, mid]];
+      // 고정 제목 바 위에서는 바 안 같은 높이(오른쪽 → 왼쪽 → 바 버튼 오른쪽)를 먼저 쓴다. 바 아래 본문 링크를 덮지 않게(클린트 QA N1).
+      // 짧은 제목에서 커서가 왼쪽 끝 가까이 있으면 오른쪽은 바 버튼, 왼쪽은 화면 밖이라 바 버튼 오른쪽 자리를 쓴다.
+      if (inBar && barOn()) {
+        var br = bar.getBoundingClientRect(), bm = Math.min(Math.max(br.top + EDGE, mid), br.bottom - h - 1);
+        cand.unshift([xr, bm], [xl, bm], [b.right + PAD + 4, bm]);
+      }
       function fits(p) { return p[0] >= EDGE && p[1] >= EDGE && p[0] + w <= vw - EDGE && p[1] + h <= vh - EDGE; }
       function hits(p) {
         for (var n = 0; n < avoid.length; n++) {
