@@ -226,6 +226,114 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
       add(`표시 ${width} 제목 전체 4px 훑기 → 버튼과 겹침 0·화면 밖 0`, shown > 50 && overlap === 0 && outside === 0, { shown, overlap, outside, bad });
       await cS.close();
     }
+    // 고정 제목 바(OPS-AGENCY-HTMLFY_SKILL-0007, 사용자 2026-12-08 "문서 상단 제목이 스크롤해도 위에계속 있게 해줘. 공간 넘 차지하지는 않게. 한줄정도 높이로"):
+    // 맨 위에서는 숨김 → 제목이 지나가면 한 줄 높이 바(제목 글자·title 속성·복사 버튼) → 버튼·제목 누르기 복사, 토스트는 바 아래,
+    // '복사' 표시는 바 버튼·토스트와 겹침 0, 앵커 이동 시 바에 가려지지 않음, 하단 패널·포인트 강조와 겹침 0, 가로 넘침 0, 진한 그림자 없음.
+    const bs = (p) => p.evaluate(() => {
+      const bar = document.querySelector('[data-hf-tc-bar]'), t = bar.querySelector('.hf-tc-bar-title'), bb = bar.querySelector('[data-hf-tc-bar-btn]');
+      const cs = getComputedStyle(bar), r = bar.getBoundingClientRect(), tr = t.getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(t); const lines = new Set([...range.getClientRects()].map((q) => Math.round(q.top))).size;
+      const h1 = document.querySelector('[data-hf-tc="on"]');
+      return { shown: cs.visibility === 'visible' && +cs.opacity > 0.5, top: r.top, h: r.height, b: r.bottom, w: r.width, lines, titleH: tr.height,
+        text: t.textContent, title: t.title, h1Text: (h1.textContent || '').replace(/\s+/g, ' ').trim(), aria: t.getAttribute('aria-hidden'),
+        btnLabel: bb.getAttribute('aria-label'), tab: bb.tabIndex, shadow: cs.boxShadow, border: cs.borderBottomWidth, bg: cs.backgroundColor, fg: cs.color,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, barOver: bar.scrollWidth - bar.clientWidth };
+    });
+    const hit = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    for (const width of [1280, 390]) for (const scheme of ['light', 'dark']) {
+      const cB = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: scheme });
+      await cB.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+      const pB = await cB.newPage();
+      await pB.goto(url); await sleep(200);
+      const b0 = await bs(pB);
+      add(`바 ${width} ${scheme}: 맨 위에서는 숨김`, !b0.shown, { shown: b0.shown });
+      const sc = await pB.evaluate(() => { document.body.style.paddingBottom = (innerHeight * 3) + 'px'; const h = document.querySelector('[data-hf-tc="on"]'); window.scrollTo(0, h.getBoundingClientRect().bottom + scrollY + 120); return Math.round(scrollY); });
+      await pB.mouse.move(width / 2, 400); await sleep(250);
+      const b1 = await bs(pB);
+      add(`바 ${width} ${scheme}: 스크롤하면 맨 위 한 줄 바(높이 ≤48, 제목 1줄, 문구·title=제목, 글자 aria-hidden, 버튼 이름 같음)`,
+        b1.shown && Math.abs(b1.top) < 1 && b1.h <= 48 && b1.lines === 1 && b1.text === b1.h1Text && b1.title === b1.h1Text && b1.aria === 'true' && b1.btnLabel === '문서 제목과 파일 경로 복사' && b1.tab >= 0,
+        { scrollY: sc, h: b1.h, lines: b1.lines, text: b1.text.slice(0, 40), titleAttr: b1.title === b1.h1Text });
+      add(`바 ${width} ${scheme}: 가로 넘침 0·진한 그림자 없음·아래 1px 선·글자 대비 AA`, b1.overflow <= 0 && b1.barOver <= 0 && /none|rgba\(0, 0, 0, 0\.0[0-6]\)/.test(b1.shadow) && b1.border === '1px' && ratio(b1.fg, b1.bg) >= 4.5,
+        { overflow: b1.overflow, barOver: b1.barOver, shadow: b1.shadow, contrast: +ratio(b1.fg, b1.bg).toFixed(2) });
+      // 긴 제목: 한 줄 말줄임, 넘침 0
+      const lg = await pB.evaluate(() => { const t = document.querySelector('.hf-tc-bar-title'); const old = t.textContent; t.textContent = old + ' '.concat('아주 긴 제목 '.repeat(30)); const bar = t.parentNode; const r = { ell: t.scrollWidth > t.clientWidth, lines: new Set([...(() => { const g = document.createRange(); g.selectNodeContents(t); return g.getClientRects(); })()].map((q) => Math.round(q.top))).size, h: bar.getBoundingClientRect().height, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, barOver: bar.scrollWidth - bar.clientWidth, btnIn: bar.querySelector('[data-hf-tc-bar-btn]').getBoundingClientRect().right <= document.documentElement.clientWidth }; t.textContent = old; return r; });
+      add(`바 ${width} ${scheme}: 긴 제목은 한 줄 말줄임·버튼 화면 안·넘침 0`, lg.ell && lg.lines === 1 && lg.h <= 48 && lg.over <= 0 && lg.barOver <= 0 && lg.btnIn, lg);
+      // 바 복사 버튼 → 클립보드 = 제목 복사 내용, 체크 아이콘, 토스트는 바 아래·바와 겹침 0
+      const expectedB = await pB.evaluate(() => window.__htmlfyTitleCopy.text());
+      await pB.evaluate(() => navigator.clipboard.writeText('-'));
+      await pB.click('[data-hf-tc-bar-btn]'); await sleep(250);
+      const cb = await pB.evaluate(async () => { const bar = document.querySelector('[data-hf-tc-bar]').getBoundingClientRect(); const t = document.querySelector('.hf-tc-toast'); const tr = t.getBoundingClientRect(); return { clip: await navigator.clipboard.readText(), icon: document.querySelector('[data-hf-tc-bar-btn]').getAttribute('data-icon'), toastShown: t.classList.contains('show'), toastTop: tr.top, barBottom: bar.bottom, ov: Math.max(0, Math.min(bar.right, tr.right) - Math.max(bar.left, tr.left)) * Math.max(0, Math.min(bar.bottom, tr.bottom) - Math.max(bar.top, tr.top)), toastIn: tr.left >= 0 && tr.right <= document.documentElement.clientWidth }; });
+      add(`바 ${width} ${scheme}: 바 복사 버튼 → 복사·체크 아이콘·토스트는 바 아래(겹침 0)`, cb.clip === expectedB && cb.icon === 'ok' && cb.toastShown && cb.toastTop >= cb.barBottom && cb.ov === 0 && cb.toastIn, { icon: cb.icon, toastTop: Math.round(cb.toastTop), barBottom: Math.round(cb.barBottom), ov: cb.ov });
+      await sleep(2000);
+      // 바 제목 한 번 누르기 → 복사
+      await pB.evaluate(() => navigator.clipboard.writeText('-'));
+      const tb = await pB.locator('.hf-tc-bar-title').boundingBox();
+      await pB.mouse.click(tb.x + 10, tb.y + tb.height / 2); await sleep(500);
+      add(`바 ${width} ${scheme}: 바 제목 누르기 → 복사`, (await pB.evaluate(() => navigator.clipboard.readText())) === expectedB);
+      await sleep(2000); await pB.mouse.move(width / 2, 400); await sleep(100);
+      // 바 제목 위 마우스 → '복사' 표시, 바 버튼·토스트와 겹침 0, 화면 안(4px 훑기, 토스트 있는 상태 포함)
+      let shown = 0, ov = 0, out = 0, n = 0, below = 0;
+      for (const withToast of [false, true]) for (let x = tb.x + 2; x < tb.x + tb.width - 2; x += 4) for (let y = tb.y + 2; y < tb.y + tb.height - 2; y += 4) {
+        if (withToast && n++ % 25 === 0) await pB.evaluate(() => document.querySelector('[data-hf-tc-bar-btn]').click());
+        await pB.mouse.move(x, y);
+        const q = await pB.evaluate(() => { const h = document.querySelector('.hf-tc-hint'); const cs = getComputedStyle(h); if (!(cs.visibility === 'visible' && +cs.opacity > 0.5)) return null; const a = h.getBoundingClientRect(); const obs = [document.querySelector('[data-hf-tc-bar-btn]')]; for (const e of document.querySelectorAll('.hf-tc-toast, #toast, #mp-toast')) { const es = getComputedStyle(e); if (es.visibility === 'visible' && +es.opacity > 0.05) obs.push(e); } let o = 0; for (const e of obs) { const r = e.getBoundingClientRect(); o += Math.max(0, Math.min(a.right, r.right) - Math.max(a.left, r.left)) * Math.max(0, Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top)); } return { o, out: a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight, text: h.textContent, inBar: a.bottom <= document.querySelector('[data-hf-tc-bar]').getBoundingClientRect().bottom + 0.5 }; });
+        if (!q) continue; shown++; if (q.o > 0) ov++; if (q.out) out++; if (!q.inBar) below++;
+      }
+      add(`바 ${width} ${scheme}: 바 제목 위 '복사' 표시(토스트 있을 때 포함) → 바 버튼·토스트와 겹침 0·화면 안`, shown > 10 && ov === 0 && out === 0, { shown, ov, out });
+      // 클린트 QA N1: 바 위 표시는 바 안 같은 높이에 떠서 바 아래 본문을 덮지 않는다
+      add(`바 ${width} ${scheme}: 바 제목 위 '복사' 표시가 바 안에 있음(본문 덮지 않음)`, shown > 10 && below === 0, { shown, below });
+      await pB.hover('[data-hf-tc-bar-btn]'); await sleep(120);
+      add(`바 ${width} ${scheme}: 바 복사 버튼 위 → 표시 숨김`, !(await hs(pB)).shown);
+      // 앵커 이동: 본문 중간 요소(id)로 이동해도 바에 가려지지 않음
+      const an = await pB.evaluate(async () => {
+        let el = [...document.querySelectorAll('main [id], body [id]')].find((e) => !e.closest('[data-hf-tc-bar]') && e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().top + scrollY > innerHeight * 1.2 && getComputedStyle(e).position !== 'fixed');
+        if (!el) { el = document.createElement('div'); el.id = 'hf-tc-anchor-test'; el.textContent = '앵커 시험'; const kids = document.body.children; document.body.insertBefore(el, kids[Math.floor(kids.length / 2)] || null); }
+        window.scrollTo(0, 0); await new Promise((r) => setTimeout(r, 80));
+        location.hash = '#' + el.id; await new Promise((r) => setTimeout(r, 250));
+        const bar = document.querySelector('[data-hf-tc-bar]'); const bcs = getComputedStyle(bar);
+        return { id: el.id, top: el.getBoundingClientRect().top, barShown: bcs.visibility === 'visible', barBottom: bar.getBoundingClientRect().bottom };
+      });
+      add(`바 ${width} ${scheme}: 앵커(#${an.id}) 이동 → 내용이 바 아래에 보임(scroll-padding)`, !an.barShown || an.top >= an.barBottom - 0.5, an);
+      // 클린트 QA B1(WCAG 2.4.11): Tab으로 앞으로, Shift+Tab으로 뒤로 이동할 때 초점 요소가 바 밑에 완전히 가려지지 않음
+      await pB.evaluate(() => { window.scrollTo(0, 0); document.activeElement && document.activeElement.blur && document.activeElement.blur(); }); await sleep(150);
+      const fo = { fwd: 0, back: 0, steps: 0, full: [], partial: 0 };
+      const probe = () => pB.evaluate(() => {
+        const a = document.activeElement; if (!a || a === document.body) return null;
+        const bar = document.querySelector('[data-hf-tc-bar]'); if (getComputedStyle(bar).visibility !== 'visible' || bar.contains(a)) return { cov: 0 };
+        const r = a.getBoundingClientRect(), b = bar.getBoundingClientRect(); if (r.width === 0 && r.height === 0) return { cov: 0 };
+        const ix = Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)), iy = Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top));
+        return { cov: ix * iy / Math.max(1, r.width * r.height), tag: a.tagName + (a.id ? '#' + a.id : '') };
+      });
+      const LIM = 70;
+      for (const dir of ['Tab', 'Shift+Tab']) for (let k = 0; k < LIM; k++) {
+        await pB.keyboard.press(dir); await sleep(30); const q = await probe(); fo.steps++;
+        if (!q) continue; if (q.cov >= 0.999) { fo[dir === 'Tab' ? 'fwd' : 'back']++; if (fo.full.length < 3) fo.full.push(dir + ' ' + q.tag); } else if (q.cov > 0) fo.partial++;
+      }
+      add(`바 ${width} ${scheme}: Tab·Shift+Tab 초점 이동 → 초점 요소가 바 밑에 완전히 가려지지 않음(scroll-padding)`, fo.fwd === 0 && fo.back === 0, fo);
+      // 하단 패널·하단 토스트·포인트 강조와 겹침 0
+      const pn = await pB.evaluate(async () => {
+        const bar = document.querySelector('[data-hf-tc-bar]').getBoundingClientRect(); const out = {};
+        for (const sel of ['#panel', '#mp-panel', '#toast', '#mp-toast']) { const e = document.querySelector(sel); if (e) { const r = e.getBoundingClientRect(); out[sel] = Math.max(0, Math.min(bar.right, r.right) - Math.max(bar.left, r.left)) * Math.max(0, Math.min(bar.bottom, r.bottom) - Math.max(bar.top, r.top)); } }
+        const fb = document.querySelector('.fp-btn');
+        if (fb) { fb.click(); await new Promise((r) => setTimeout(r, 900)); const a = document.querySelector('.fp-area.on, .fp-area.is-on, .fp-area[data-on], .fp-area.active') || document.getElementById(fb.getAttribute('data-target')) || document.querySelector('[data-focus="' + fb.getAttribute('data-target') + '"]'); if (a) { const r = a.getBoundingClientRect(); const b2 = document.querySelector('[data-hf-tc-bar]'); const br = b2.getBoundingClientRect(); const vis = getComputedStyle(b2).visibility === 'visible'; out.focusArea = vis ? Math.max(0, Math.min(br.right, r.right) - Math.max(br.left, r.left)) * Math.max(0, Math.min(br.bottom, r.bottom) - Math.max(br.top, r.top)) : 0; } fb.click(); }
+        return out;
+      });
+      add(`바 ${width} ${scheme}: 하단 패널·하단 토스트·포인트 강조 영역과 겹침 0`, Object.values(pn).every((v) => v === 0), pn);
+      // 맨 위로 돌아가면 숨김
+      await pB.evaluate(() => window.scrollTo(0, 0)); await sleep(250);
+      add(`바 ${width} ${scheme}: 맨 위로 돌아가면 숨김`, !(await bs(pB)).shown);
+      await cB.close();
+    }
+    // 터치 기기: 바 높이 44px 이하 한 줄, 버튼 누르기 영역 36px 이상, 넘침 0
+    {
+      const cT = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const pT = await cT.newPage(); await pT.goto(url); await sleep(200);
+      await pT.evaluate(() => { document.body.style.paddingBottom = (innerHeight * 3) + 'px'; const h = document.querySelector('[data-hf-tc="on"]'); window.scrollTo(0, h.getBoundingClientRect().bottom + scrollY + 120); });
+      await sleep(250);
+      const bt = await bs(pT); const bbr = await pT.locator('[data-hf-tc-bar-btn]').boundingBox();
+      add('바 터치 390: 높이 ≤48 한 줄·버튼 36px 이상·넘침 0', bt.shown && bt.h <= 48 && bt.lines === 1 && bbr.width >= 36 && bbr.height >= 36 && bt.overflow <= 0, { h: bt.h, btn: [bbr.width, bbr.height] });
+      await cT.close();
+    }
     // 클린트 3차 QA 비차단 N1·N2(2026-12-08): 스크롤 상태(제목이 화면 위 6px)와 토스트가 떠 있는 상태에서도 4px 훑기 겹침 0
     // 피할 대상: 복사 버튼, 보이는 토스트(.hf-tc-toast·#toast·#mp-toast). 피할 자리가 없으면 표시를 숨기는 것이 정상.
     const sweep = async (pg, w, opts = {}) => {
