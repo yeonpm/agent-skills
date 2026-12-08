@@ -1,6 +1,6 @@
 ---
 name: brief
-description: Use when the user asks for $brief, /brief, brief, $work-brief, work brief, 업무 브리핑, or 최근 3일 작업 정리 across registered projects, including current work, next actions, and decisions.
+description: Use when the user asks for $brief, /brief, brief, $work-brief, work brief, 업무 브리핑, or 최근 하루 작업 정리(어제 00:00 KST부터 지금까지) across registered projects, including current work, next actions, and decisions.
 ---
 
 # Brief
@@ -9,7 +9,7 @@ Create a sourced snapshot of recent changes and current obligations. Run only fo
 
 ## Window and scope
 
-- Default to the current day and preceding two **calendar** days in `Asia/Seoul`, from 00:00 on the first day through the actual query time. For example, on 2026-10-22 the start is 2026-10-20 00:00 KST. A user-specified window, time zone, or project scope takes precedence. Show the exact window and snapshot time.
+- Default to the last day: the previous **calendar** day and the current day in `Asia/Seoul`, from 00:00 KST yesterday through the actual query time. For example, on 2026-10-22 the start is 2026-10-21 00:00 KST. A user-specified window, time zone, or project scope takes precedence. Show the exact window and snapshot time.
 - Find the project registry from the shared agent-skills config: `node ~/.claude/skills/htmlfy/scripts/config.cjs --get projectsJson` (env `AGENT_SKILLS_PROJECTS_JSON`/`AGENCY_PROJECTS_JSON` > `~/.config/agent-skills/config.json` > none). Use its registered IDs and paths even when invoked from another project. If no registry is configured (or htmlfy is not installed), brief only the current Git repository and say so in coverage. The operations repository (`--get agencyDir`), when set, holds the role, access, and ticket rules to follow. Respect each project's access and personal-work boundary; registration alone does not authorize access to private material. Do not invent or automatically register missing projects.
 - Include work completed, failed, cancelled, or otherwise changed within the window. Also include currently active or blocked work, pending next actions, and open decisions even if they started earlier. A task that was merely unfinished during the window is **not** evidence of current progress.
 
