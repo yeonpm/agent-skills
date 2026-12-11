@@ -1,0 +1,12 @@
+/* 01 기본 3단 문서: 왼쪽 목차 · 본문 · 오른쪽 '이 페이지'. 산세리프, 파란 강조 */
+:root { --bg:#ffffff; --fg:#1c2430; --sub:#5d6876; --line:#e3e7ec; --acc:#2f5fd0; --code-bg:#f4f6f9; --side-bg:#f8f9fb; --top-bg:#ffffff; --maxw:740px; }
+.nav-link[aria-current="page"] { background:#e8eefc; }
+ul.skill-list a:hover, .pager a:hover { border-color:var(--acc); }
+@media (min-width:861px) {
+  .shell { grid-template-columns:260px minmax(0,1fr) 220px; grid-template-areas:"top top top" "side doc toc" "side foot foot"; }
+  .top { position:sticky; top:0; z-index:5; height:61px; padding:8px 24px; }
+  .side { border-bottom:0; border-right:1px solid var(--line); padding:20px 12px; position:sticky; top:61px; height:calc(100vh - 61px); overflow:auto; }
+  .doc { padding:40px 48px 64px; }
+  .toc { display:block; padding:40px 16px 0; position:sticky; top:61px; align-self:start; }
+  .toc a:hover { color:var(--acc); }
+}

@@ -1,0 +1,29 @@
+/* 05 노트: 줄 공책 바탕 · 왼쪽 빨간 여백선 · 오른쪽 색인 탭 목차 · 명조 제목 */
+:root {
+  --bg:#fffdf6; --fg:#2b2a26; --sub:#6d6a60; --line:#e6dfcc; --acc:#c2410c; --code-bg:#f6f0df; --side-bg:#fffdf6; --top-bg:#fbf6e6;
+  --font-head:"AppleMyungjo","Nanum Myeongjo","Batang",serif; --maxw:720px; --radius:4px;
+}
+body { line-height:28px; background-image:repeating-linear-gradient(180deg, transparent 0 27px, #e9e4d3 27px 28px); background-attachment:local; }
+.doc { background:linear-gradient(90deg,#f3b2a6,#f3b2a6) no-repeat 10px 0 / 2px 100%; padding-left:28px; }
+.page h1 { font-style:italic; font-size:34px; line-height:1.3; }
+.page h2 { font-style:italic; color:var(--acc); }
+.lead { color:var(--sub); }
+.page pre { background:var(--code-bg); }
+.top { border-bottom:2px solid #f3b2a6; }
+.brand-mark { color:var(--acc); }
+.nav-title { color:var(--acc); }
+.nav-link[aria-current="page"] { background:#fde3d6; }
+ul.skill-list a { background:#fffef9; }
+@media (min-width:861px) {
+  .shell { grid-template-columns:minmax(0,1fr) 250px; grid-template-areas:"top top" "doc side" "foot foot"; }
+  .top { padding:10px 32px; }
+  .doc { padding:40px 40px 64px 64px; background-position:36px 0; }
+  .side { border-bottom:0; padding:32px 0 24px; position:sticky; top:0; align-self:start; background:transparent; }
+  .nav-group { margin-right:0; }
+  .nav-title { padding-left:14px; }
+  .nav-link { border-radius:10px 0 0 10px; border:1px solid var(--line); border-right:0; margin-top:4px; background:#fbf6e6; }
+  .nav-group:nth-child(1) .nav-link { border-left:6px solid #f59e0b; }
+  .nav-group:nth-child(2) .nav-link { border-left:6px solid #10b981; }
+  .nav-group:nth-child(3) .nav-link { border-left:6px solid #6366f1; }
+  .nav-link[aria-current="page"] { background:#fff; color:var(--fg); margin-left:-10px; }
+}

@@ -1,0 +1,35 @@
+/* 10 IDE 탐색기: 어두운 제목 표시줄 · 폴더 나무 목록 · 경로 탭 · 개요 패널 · 파란 상태 표시줄 */
+:root {
+  --bg:#ffffff; --fg:#1f2328; --sub:#59636e; --line:#d6dbe1; --acc:#0969da; --acc-fg:#fff; --code-bg:#f6f8fa; --side-bg:#eef1f4; --top-bg:#24292f;
+  --maxw:780px; --radius:4px;
+}
+.top { color:#e6edf3; border-bottom:0; }
+.brand-mark { color:#7ee2b8; }
+.brand-sub { color:#9aa6b2; }
+.menu-btn { color:#e6edf3; border-color:#57606a; }
+.gh { color:#9cd1ff; }
+.crumbs { display:flex; align-items:center; margin:0 0 20px; padding:6px 12px; background:var(--side-bg); border:1px solid var(--line); border-radius:var(--radius); font-family:var(--font-mono); }
+.crumbs span[aria-current] { color:var(--fg); }
+.eyebrow { display:none; }
+.page h1 { font-size:30px; }
+.page h2 { font-size:20px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+.nav-title { font-family:var(--font-mono); color:var(--fg); font-weight:600; }
+.nav-title::before { content:"▾ "; color:var(--sub); }
+.nav-link { padding:2px 10px 2px 26px; border-radius:0; font-family:var(--font-mono); font-size:14px; }
+.nav-text::before { content:"▸ "; color:var(--sub); }
+.nav-link[aria-current="page"] { background:#dbe9fb; color:var(--fg); border-left:2px solid var(--acc); padding-left:24px; font-weight:600; }
+.toc-title { font-family:var(--font-mono); text-transform:none; }
+.foot { background:#0969da; color:#fff; border-top:0; font-family:var(--font-mono); font-size:13px; padding:6px 16px; }
+.foot a { color:#fff; }
+ul.skill-list a { border-radius:var(--radius); }
+@media (min-width:861px) {
+  .shell { grid-template-columns:250px minmax(0,1fr) 220px; grid-template-rows:auto 1fr auto; grid-template-areas:"top top top" "side doc toc" "foot foot foot"; height:100vh; }
+  .top { padding:4px 16px; min-height:0; }
+  .brand { min-height:36px; font-size:15px; }
+  .gh { min-height:36px; font-size:14px; }
+  .side { border-bottom:0; border-right:1px solid var(--line); padding:12px 0; overflow:auto; }
+  .nav-title { padding-left:12px; }
+  .nav-link { min-height:36px; }
+  .doc { overflow:auto; padding:24px 40px 48px; }
+  .toc { display:block; padding:16px; background:var(--side-bg); border-left:1px solid var(--line); overflow:auto; }
+}

@@ -1,0 +1,32 @@
+/* 08 스플릿: 왼쪽 고정 진보라 패널(큰 브랜드·큰 메뉴) · 오른쪽 흰 본문 */
+:root { --bg:#ffffff; --fg:#1f1b2e; --sub:#5f5a72; --line:#e7e4ef; --acc:#7c3aed; --acc-fg:#fff; --code-bg:#f6f4fb; --side-bg:#1b1530; --top-bg:#1b1530; --maxw:720px; --radius:10px; }
+.top, .side { color:#f1ecff; }
+.top { border-bottom-color:#2e2650; }
+.brand-mark { color:#c4b5fd; }
+.brand-sub { color:#b7aed6; }
+.menu-btn { color:#f1ecff; border-color:#4a3f75; }
+.gh { color:#c4b5fd; }
+.side { border-bottom-color:#2e2650; }
+.nav-title { color:#9d93c4; }
+.nav-link { color:#e4defa; }
+.nav-link[aria-current="page"] { background:#7c3aed; color:#fff; }
+.page h1 { font-size:36px; letter-spacing:-.01em; }
+.eyebrow { color:var(--acc); }
+.page h2 { padding-left:12px; border-left:4px solid var(--acc); }
+ul.skill-list a:hover, .pager a:hover { border-color:var(--acc); }
+@media (min-width:861px) {
+  .shell { grid-template-columns:360px minmax(0,1fr); grid-template-rows:auto 1fr auto; grid-template-areas:"top doc" "side doc" "foot doc"; background:linear-gradient(90deg,#1b1530 360px,#ffffff 360px); }
+  .top { flex-direction:column; align-items:flex-start; gap:4px; padding:40px 36px 20px; border-bottom:0; }
+  .brand { font-size:30px; }
+  .brand-mark { font-size:18px; }
+  .side { padding:8px 24px; border-bottom:0; position:sticky; top:0; align-self:start; }
+  .nav-title { padding-left:12px; font-size:12px; letter-spacing:.12em; }
+  .nav-link { font-size:19px; min-height:46px; padding:4px 12px; }
+  .doc { grid-row:1 / 4; padding:64px 64px 80px; }
+  .foot { border-top:0; color:#9d93c4; padding:20px 36px 32px; background:transparent; }
+  .foot a { color:#c4b5fd; }
+}
+@media (max-width:860px) {
+  .foot { background:#1b1530; color:#b7aed6; }
+  .foot a { color:#c4b5fd; }
+}
