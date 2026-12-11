@@ -14,7 +14,6 @@
     "round": 1,                               // 기본 1
     "numbering": "continue",                  // 라운드 2+ 필수: "continue"(startNo부터 이어 번호) | "prefix"(R2-01..)
     "startNo": 11,                            // continue일 때 이전 라운드 마지막 번호 + 1
-    "multi": false,                           // 생략하면 여러 시안 선택(기본 다중). false면 하나만 선택(단일)
     "docPath": "…"                            // 선택. 없으면 출력 html 절대 경로(허브 hubUrl이 설정돼 있으면 허브 URL 자동 계산)
   },
   "summary": {
@@ -53,6 +52,7 @@
 }
 ```
 
+- 선택 방식: `meta.multi`는 보통 쓰지 않는다(생략 = 여러 시안 선택, 기본 다중). 하나만 고르게 할 때만 `meta`에 `"multi": false`를 넣는다(단일). true/false 말고 다른 값은 build가 실패시킨다(OPS-AGENCY-LOOKFY_SKILL-0002).
 - `area`는 시안 영역(stage) 기준 %: 이미지 픽셀 ÷ 원본 크기 × 100. 하나라도 있으면 그 시안의 포인트는 버튼(focus-points)으로, 없으면 텍스트 목록으로 나온다.
 - SVG 목업은 색을 `class="m-bg|m-bar|m-item|m-fg|m-sub|m-acc|m-on|m-line|m-stroke"`로 칠하면 다크모드가 자동 대응된다(템플릿 토큰).
 - 문구는 원본(프로젝트 문서·사용자 원문)에서 가져오고 추정하지 않는다. 비밀값·개인정보 금지.
