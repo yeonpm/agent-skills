@@ -2,7 +2,8 @@
    dcfy(결정 문서) 하단 프롬프트 동작을 차용: 자동 복사는 없다(2026-11-27). '복사' 버튼을 눌러야 복사:
    navigator.clipboard 실패 시 숨은 textarea + execCommand('copy') 폴백, 수동 복사 성공/실패 토스트, localStorage 유지.
    문서 메타(<head>): <meta name="mp-title" content="…"> mp-date, mp-task, mp-path(저장소 경로), mp-url(허브 URL, 없으면 http 주소 자동),
-   mp-multi(content="1"이면 복수 선택). 제목이 없으면 document.title. */
+   mp-multi(없거나 "1"이면 복수 선택이 기본, content="0"·"false"·"no"면 단일 선택. 2026-12-11 OPS-AGENCY-LOOKFY_SKILL-0002).
+   제목이 없으면 document.title. */
 (function () {
   'use strict';
   function meta(n) { var m = document.querySelector('meta[name="mp-' + n + '"]'); return m ? (m.getAttribute('content') || '').trim() : ''; }
@@ -12,7 +13,7 @@
     task: meta('task'),
     path: meta('path'),
     url: meta('url') || (/^https?:$/.test(location.protocol) ? location.href.split('#')[0] : ''),
-    multi: /^(1|true|yes)$/i.test(meta('multi'))
+    multi: !/^(0|false|no)$/i.test(meta('multi'))
   };
   var KEY = 'mockup-picker:' + (M.path || M.title || location.pathname);
   var cards = [].slice.call(document.querySelectorAll('.mp-card[data-mp-id]'));

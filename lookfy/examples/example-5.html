@@ -5,9 +5,10 @@
 <meta name="mp-date" content="2026-11-25">
 <meta name="mp-task" content="OPS-AGENCY-MOCKUP_DOC_RULE-0001">
 <meta name="mp-path" content="~/.claude/skills/lookfy/examples/example-5.html">
+<meta name="mp-multi" content="1">
 <meta name="lookfy-count" content="5">
 <meta name="htmlfy-path" content="lookfy/examples/example-5.html">
-<meta name="htmlfy-repo" content="as-0007">
+<meta name="htmlfy-repo" content="as-lookfy">
 <!-- htmlfy:title-copy:start -->
 <style>
 /* htmlfy 제목 복사 부품(OPS-AGENCY-HTMLFY_SKILL-0001). 원본은 이 파일 — htmlfy는 scripts/add-title-copy.cjs, lookfy·dcfy는 build가 인라인으로 넣는다(scripts/lib/title-copy.cjs).
@@ -502,7 +503,7 @@ code{overflow-wrap:anywhere;font-size:13px}
 <section class="sum" id="summary"><b>핵심 요약</b><ul>
 <li><b>시안</b>: 5개(01~05) + 현재안.</li>
 <li><b>추천</b>: <b>1순위 <a href="#v01">01 하단 플로팅 버튼</a></b> — 엄지로 바로 닿고 목록 공간을 거의 쓰지 않습니다. <b>2순위 <a href="#v03">03 하단 입력줄 + 태그</a></b> — 쓰기·분류가 한 번에 되지만 화면 높이를 96px 씁니다.</li>
-<li><b>사용자 할 일</b>: 마음에 드는 시안 카드의 [이 시안 선택] 버튼을 누르고, 필요하면 카드별·전체 의견을 적어 주세요. 고르거나 적을 때마다 화면 아래 프롬프트가 작성되니, 화면 아래의 복사 버튼으로 복사해 대화창에 붙여 넣으면 됩니다. 하나만 고를 수 있고, 다시 누르면 해제됩니다. 포인트 버튼이 있는 카드는 누르면 해당 영역이 강조되고, 다시 누르거나 Esc로 해제합니다.</li>
+<li><b>사용자 할 일</b>: 마음에 드는 시안 카드의 [이 시안 선택] 버튼을 누르고, 필요하면 카드별·전체 의견을 적어 주세요. 고르거나 적을 때마다 화면 아래 프롬프트가 작성되니, 화면 아래의 복사 버튼으로 복사해 대화창에 붙여 넣으면 됩니다. 여러 개를 골라도 됩니다. 포인트 버튼이 있는 카드는 누르면 해당 영역이 강조되고, 다시 누르거나 Esc로 해제합니다.</li>
 
 </ul></section>
 <nav class="toc"><a href="#table">비교표</a><a href="#now">현재안</a><a href="#cards">시안 5개</a><a href="#opinion">전체 의견</a></nav>
@@ -641,7 +642,8 @@ code{overflow-wrap:anywhere;font-size:13px}
    dcfy(결정 문서) 하단 프롬프트 동작을 차용: 자동 복사는 없다(2026-11-27). '복사' 버튼을 눌러야 복사:
    navigator.clipboard 실패 시 숨은 textarea + execCommand('copy') 폴백, 수동 복사 성공/실패 토스트, localStorage 유지.
    문서 메타(<head>): <meta name="mp-title" content="…"> mp-date, mp-task, mp-path(저장소 경로), mp-url(허브 URL, 없으면 http 주소 자동),
-   mp-multi(content="1"이면 복수 선택). 제목이 없으면 document.title. */
+   mp-multi(없거나 "1"이면 복수 선택이 기본, content="0"·"false"·"no"면 단일 선택. 2026-12-11 OPS-AGENCY-LOOKFY_SKILL-0002).
+   제목이 없으면 document.title. */
 (function () {
   'use strict';
   function meta(n) { var m = document.querySelector('meta[name="mp-' + n + '"]'); return m ? (m.getAttribute('content') || '').trim() : ''; }
@@ -651,7 +653,7 @@ code{overflow-wrap:anywhere;font-size:13px}
     task: meta('task'),
     path: meta('path'),
     url: meta('url') || (/^https?:$/.test(location.protocol) ? location.href.split('#')[0] : ''),
-    multi: /^(1|true|yes)$/i.test(meta('multi'))
+    multi: !/^(0|false|no)$/i.test(meta('multi'))
   };
   var KEY = 'mockup-picker:' + (M.path || M.title || location.pathname);
   var cards = [].slice.call(document.querySelectorAll('.mp-card[data-mp-id]'));

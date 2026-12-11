@@ -6,6 +6,8 @@
 // 시나리오(390 폭): ① 선택 클릭 → 프롬프트=클립보드 ② 다른 시안 클릭(단일: 하나만 / 복수: 둘 다) ③ 같은 버튼 재클릭 해제
 //   ④ 의견 입력(자동 복사 없음 확인 후 복사 버튼) ⑤ 여러 줄 의견 ⑥ 전체 의견 ⑦ 새로고침 유지
 //   ⑧ 하단 패널이 마지막 카드 버튼·입력·전체 의견을 가리지 않음(1280·390) ⑨ 처음 접힘·접힌 상태 복사·펼침 기억(새로고침)·다시 접기 ⑩ 초기화 ⑪ writeText 실패 시 execCommand 폴백.
+//   ⑫ 선택 방식(OPS-AGENCY-LOOKFY_SKILL-0002): 문서 메타와 실제 방식이 맞는지, 그리고 같은 문서의 mp-multi 메타를
+//      지운 판(기본 → 다중: 두 시안 모두 선택·프롬프트 '선택:' 두 줄)과 content="0" 판(multi:false → 단일: 마지막 하나만)을 응답 가로채기로 시험한다.
 // 끝나면 localStorage를 지운다(헤드리스 프로필은 매번 새로 만든다).
 'use strict';
 const path = require('path');
@@ -72,6 +74,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.reload({ waitUntil: 'load' });
   const info = await page.evaluate(() => ({ multi: window.__mockupPicker.meta.multi, ids: [...document.querySelectorAll('.mp-card[data-mp-id]')].map((c) => c.getAttribute('data-mp-id')) }));
   push('load', info.ids.length > 0, { cards: info.ids.length, multi: info.multi, loadMs: Date.now() - t0 });
+  // 문서 메타와 방식 일치: 메타 없음·1 → 다중, 0·false·no → 단일
+  const metaMulti = await page.evaluate(() => { const m = document.querySelector('meta[name="mp-multi"]'); return m ? m.getAttribute('content') : null; });
+  push('mode-matches-meta', info.multi === !/^(0|false|no)$/i.test((metaMulti || '').trim()), { metaMulti, multi: info.multi });
   // 처음 열면 접힘(OPS-AGENCY-LOOKFY_SKILL-0001, dcfy와 같음)
   const panelState = (pg) => pg.evaluate(() => ({ collapsed: document.getElementById('mp-panel').classList.contains('mp-collapsed'), hidden: getComputedStyle(document.getElementById('mp-prompt')).display === 'none', label: document.getElementById('mp-toggle').textContent, aria: document.getElementById('mp-toggle').getAttribute('aria-expanded'), copyVisible: !!document.getElementById('mp-copy').offsetParent }));
   const st0 = await panelState(page);
@@ -191,6 +196,39 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await check(p2, 'fallback-execCommand-manual-copy', (r) => r.pressed.includes(b2));
   await p2.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
   await ctx2.close();
+
+  // ---- 선택 방식 두 판: mp-multi 메타 없음(기본 다중) / content="0"(multi:false 단일) ----
+  async function modeCase(step, rewrite, expectMulti) {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await c.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    const docUrl = url.split('#')[0];
+    await c.route((u) => u.href.split('#')[0] === docUrl, async (route) => {
+      const res = await route.fetch();
+      const html = (await res.text()).replace(/<meta\s+name="mp-multi"[^>]*>/gi, '');
+      await route.fulfill({ response: res, body: rewrite(html), headers: Object.assign({}, res.headers(), { 'content-type': 'text/html; charset=utf-8' }) });
+    });
+    const p = await c.newPage();
+    p.on('pageerror', (e) => errors.push(String(e)));
+    p.on('dialog', (d) => d.accept());
+    await p.goto(url, { waitUntil: 'load' });
+    await p.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await p.reload({ waitUntil: 'load' });
+    const two = info.ids.length > 1;
+    await p.locator(`[data-mp-sel="${a}"]`).click();
+    if (two) await p.locator(`[data-mp-sel="${b2}"]`).click();
+    const r = await check(p, step, (s) => {
+      const lines = s.prompt.split('\n').filter((l) => l.startsWith('선택: '));
+      if (!two) return s.pressed.join() === a;
+      return expectMulti ? s.pressed.length === 2 && lines.length === 2 : s.pressed.join() === b2 && lines.length === 1;
+    });
+    const m = await p.evaluate(() => ({ multi: window.__mockupPicker.meta.multi, cls: document.documentElement.classList.contains('mp-multi'), status: document.getElementById('mp-status').textContent }));
+    results[results.length - 1].ok = results[results.length - 1].ok && m.multi === expectMulti && m.cls === expectMulti;
+    Object.assign(results[results.length - 1], { multi: m.multi, status: m.status, selectLines: r.prompt.split('\n').filter((l) => l.startsWith('선택: ')) });
+    await p.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await c.close();
+  }
+  await modeCase('mode-default-multi', (h) => h, true);
+  await modeCase('mode-multi-false-single', (h) => h.replace(/<\/head>/i, '<meta name="mp-multi" content="0"></head>'), false);
 
   await browser.close();
   if (server) server.close();

@@ -7,7 +7,6 @@
     "project": "agency",
     "count": 5,
     "round": 1,
-    "multi": false,
     "docPath": "~/.claude/skills/lookfy/examples/example-5.html"
   },
   "summary": {

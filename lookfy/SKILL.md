@@ -29,12 +29,12 @@ htmlfy 2절 공통 규칙(한국어, 단독 실행·외부 요청 0, 다크모�
 - **시안 카드**(시안마다): 번호·이름, 한 줄 콘셉트, 방향, 특징 2~4개, 장점 / 고려할 점, **봐야 할 포인트** 2~4개("무엇을 보고 무엇을 판단할지" 한 문장, 예 "버튼 위치 — 엄지가 편하게 닿는지").
 - **서로 확실히 다른 방향**: 시안마다 `direction`(한 줄)이 달라야 한다. 색·문구만 바꾼 변형으로 개수를 채우지 않는다. 먼저 N개의 방향 목록(배치·구조·상호작용·밀도·정보 위계·톤 등 축을 섞어)을 만든 뒤 그린다. 이름·방향·콘셉트 중복은 build가 실패시킨다.
 - **진한 그림자 금지**(사용자 지시 2026-12-07 "* 나: 모든 버튼을 옅은 1px로 바꿉니다. -> 굵고 검은 그림자는 시선을 빼앗는 느낌이야. 앞으로 모든 ui에서 하지 말아줘.", SEC-AGENCY-RULES-0032): 시안·목업(현재안 캡처 제외)에서 버튼·카드·팝업에 굵고 진한(검은) 그림자를 쓰지 않는다. 필요하면 옅은 1px 수준만 쓰고, 떠 있는 요소는 테두리와 배경으로 구분한다. 현재안에 진한 그림자가 있으면 문제점으로 짚는다.
-- **선택 버튼 + 의견 입력(필수, 2026-11-25 사용자 지시)**: 카드마다 "이 시안 선택" 버튼(기본 단일 선택, 다시 누르면 해제, `meta.multi`면 복수)과 시안별 의견 칸. 선택하지 않은 시안에도 의견을 적을 수 있다. 문서 끝에 전체 의견 칸 1개.
+- **선택 버튼 + 의견 입력(필수, 2026-11-25 사용자 지시)**: 카드마다 "이 시안 선택" 버튼과 시안별 의견 칸. **기본은 다중 선택**이다: 여러 시안을 고를 수 있고, 다시 누르면 그 시안만 해제한다(사용자 지시 2026-12-11 "lookfy는 앞으로 기본이 다중선택이게 해줘. 스킬에 적용하고 저장소 배포까지.", OPS-AGENCY-LOOKFY_SKILL-0002). 하나만 고르게 할 때만 `meta.multi: false`로 단일 선택을 켠다(다른 시안을 누르면 바뀜, 다시 누르면 해제). 손으로 쓴 문서는 `<meta name="mp-multi" content="0">`이면 단일이고, 메타가 없거나 `1`이면 다중이다. 선택하지 않은 시안에도 의견을 적을 수 있다. 문서 끝에 전체 의견 칸 1개.
 - **하단 프롬프트 패널(필수, dcfy와 같은 동작)**: 자동 복사는 없다(사용자 지시 2026-11-27: 선택·입력으로 클립보드가 바뀌지 않는다). '복사' 버튼을 누르면 `navigator.clipboard`로 복사(실패 시 execCommand 폴백), 수동 복사 성공/실패 토스트, 복사·초기화·접기 버튼, localStorage 유지, **처음 열면 프롬프트 패널은 접힘**(사용자 지시 2026-12-03 "dcfy, lookfy 프롬프트 펼치기/접기 기본을 접기로 해줘", OPS-AGENCY-LOOKFY_SKILL-0001; 접힌 줄에서도 '복사'·토스트 동작, 사용자가 직접 펼친 경우만 펼침을 기억하고 접으면 기억을 지움), 패널이 카드 버튼·입력을 가리지 않게 아래 여백 자동 확보. 프롬프트 형식:
   ```
   시안 선택 <문서 제목> <날짜>
   문서: <허브 URL> (원본 <경로>) · 작업 <ID>
-  선택: <번호> <이름>            ← 복수면 여러 줄, 없으면 "선택 없음"
+  선택: <번호> <이름>            ← 고른 시안마다 한 줄(다중 기본, 문서 순서), 없으면 "선택 없음"
   [<번호> <이름>] 의견: …        ← 의견 단 시안마다(선택 안 한 시안 포함), 여러 줄은 들여쓰기
   전체 의견: …
   이 선택으로 진행해줘
@@ -77,7 +77,7 @@ htmlfy 2절 공통 규칙(한국어, 단독 실행·외부 요청 0, 다크모�
 # (설정 nodeSetup이 있으면 먼저 실행)
 node ~/.claude/skills/lookfy/scripts/build.cjs <저장소>/docs/design/YYYY-MM-DD-<slug>.json
 ```
-- 빌드를 쓰지 않고 손으로 쓰는 문서도 같은 부품을 인라인으로 붙인다: `assets/focus-points.css/js`(포인트 버튼), `assets/mockup-picker.css/js`(선택·의견·하단 프롬프트). 마크업은 `<article class="mp-card" data-mp-id="01" data-mp-name="이름"> … <div class="mp-slot"></div></article>`, 전체 의견 자리 `<div class="mp-overall"></div>`(없으면 main 끝 자동), 메타 `<meta name="mp-title|mp-date|mp-task|mp-path|mp-url|mp-multi" content="…">`, `<meta name="lookfy-count" content="N">`. 포인트 영역은 `.fp-stage` 안 `<span class="fp-area" data-focus="v01-1" data-no="1" style="--x:72%;--y:79%;--w:20%;--h:15%">` + 버튼 `<button class="fp-btn" data-target="v01-1">`(좌표는 stage 기준 %, 둥근 영역 `--r:50%`).
+- 빌드를 쓰지 않고 손으로 쓰는 문서도 같은 부품을 인라인으로 붙인다: `assets/focus-points.css/js`(포인트 버튼), `assets/mockup-picker.css/js`(선택·의견·하단 프롬프트). 마크업은 `<article class="mp-card" data-mp-id="01" data-mp-name="이름"> … <div class="mp-slot"></div></article>`, 전체 의견 자리 `<div class="mp-overall"></div>`(없으면 main 끝 자동), 메타 `<meta name="mp-title|mp-date|mp-task|mp-path|mp-url|mp-multi" content="…">`(mp-multi는 생략·`1`이면 다중, `0`이면 단일), `<meta name="lookfy-count" content="N">`. 포인트 영역은 `.fp-stage` 안 `<span class="fp-area" data-focus="v01-1" data-no="1" style="--x:72%;--y:79%;--w:20%;--h:15%">` + 버튼 `<button class="fp-btn" data-target="v01-1">`(좌표는 stage 기준 %, 둥근 영역 `--r:50%`).
 
 ## 4. 검증 (모두 통과해야 완료)
 ```bash
@@ -85,7 +85,7 @@ S=~/.claude/skills
 node $S/lookfy/scripts/check-count.cjs <문서.html> <N>                 # 시안 카드 수 = N, 번호 고유
 node $S/htmlfy/scripts/verify.cjs <문서.html> [<같은폴더>/<slug>.png]    # 1280·390 콘솔 0·외부 요청 0·가로 넘침 0 + 휴대폰 스크린샷
 node $S/lookfy/scripts/check-focus.cjs <문서.html>                      # details 전부 펼친 1280·390에서 목업 안 글자 넘침 0·잘림 0·글자 겹침 0, 포인트 버튼이 있으면 강조·Esc·재클릭·Enter
-node $S/lookfy/scripts/test-mockup-picker.cjs <허브 URL 또는 문서.html>  # 선택·입력 후 600ms 지나도 클립보드 불변(자동 복사 없음), '복사' 클릭 시 프롬프트=클립보드, 단일/복수, 해제, 여러 줄, 전체 의견, 새로고침 유지, 패널 가림 없음(1280·390, 펼친 상태 포함), 처음 접힘·접힌 상태 복사·펼침 기억(새로고침)·다시 접기, 초기화, execCommand 폴백
+node $S/lookfy/scripts/test-mockup-picker.cjs <허브 URL 또는 문서.html>  # 선택·입력 후 600ms 지나도 클립보드 불변(자동 복사 없음), '복사' 클릭 시 프롬프트=클립보드, 문서 메타와 선택 방식 일치, 다중 기본(메타 없음)·`multi:false` 단일 두 판, 해제, 여러 줄, 전체 의견, 새로고침 유지, 패널 가림 없음(1280·390, 펼친 상태 포함), 처음 접힘·접힌 상태 복사·펼침 기억(새로고침)·다시 접기, 초기화, execCommand 폴백
 ```
 - 클립보드 테스트는 보안 컨텍스트가 필요하다. 허브 URL이 있으면 그것을, 없으면 파일 경로를 주면 임시 로컬 http 서버(127.0.0.1, 빈 포트 자동)로 서빙하고 끝나면 닫는다.
 - 스크린샷을 눈으로 확인한다(하단 패널이 카드 버튼·입력을 가리지 않는지, 겹침·잘림·대비, 다크모드).

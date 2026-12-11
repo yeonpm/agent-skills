@@ -82,7 +82,7 @@ function variant(v, i, prefix) {
 function doc(n, file) {
   const variants = V.slice(0, n).map((v, i) => variant(v, i));
   const data = {
-    meta: { title: `[예시] 메모 앱 "새 메모" 버튼 시안 ${n}개`, subtitle: 'lookfy 예시 — 가상의 앱이며 실제 결정과 무관', date: '2026-11-25', taskId: 'OPS-AGENCY-MOCKUP_DOC_RULE-0001', project: 'agency', count: n, round: 1, multi: false, docPath: `~/.claude/skills/lookfy/examples/${file.replace('.json', '.html')}` },
+    meta: { title: `[예시] 메모 앱 "새 메모" 버튼 시안 ${n}개`, subtitle: 'lookfy 예시 — 가상의 앱이며 실제 결정과 무관', date: '2026-11-25', taskId: 'OPS-AGENCY-MOCKUP_DOC_RULE-0001', project: 'agency', count: n, round: 1, ...(n === 30 ? { multi: false } : {}), docPath: `~/.claude/skills/lookfy/examples/${file.replace('.json', '.html')}` },
     summary: { recommend: [{ id: '01', reason: '엄지로 바로 닿고 목록 공간을 거의 쓰지 않습니다.' }, { id: '03', reason: '쓰기·분류가 한 번에 되지만 화면 높이를 96px 씁니다.' }] },
     criteria: CRIT,
     current: {
