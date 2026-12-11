@@ -16,8 +16,8 @@
     (cap ? `<figcaption>${cap}</figcaption>` : '') + '</figure>';
   const flow =
     '<figure class="fig"><picture>' +
-    '<source media="(max-width: 600px)" srcset="img/flow-narrow.svg" width="640" height="630">' +
-    '<img src="img/flow-wide.svg" width="1200" height="520" alt="세 갈래 흐름: htmlfy는 읽고 확인, dcfy와 lookfy는 고른 뒤 프롬프트를 복사해 대화에 붙여 넣는다" decoding="async">' +
+    '<source media="(max-width: 600px)" srcset="img/flow-narrow.svg" width="640" height="652">' +
+    '<img src="img/flow-wide.svg" width="1200" height="552" alt="세 갈래 흐름: htmlfy는 읽고 확인, dcfy와 lookfy는 고른 뒤 프롬프트를 복사해 대화에 붙여 넣는다" decoding="async">' +
     '</picture><figcaption>세 스킬은 서로 거치지 않고 따로 부릅니다</figcaption></figure>';
 
   window.DOCS = {
@@ -53,8 +53,8 @@ ${flow}
 
 <h2 id="mobile">휴대폰에서도 깨지지 않게</h2>
 <div class="figs">
-  ${fig('htmlfy-mobile.webp', 390, 844, '휴대폰 폭 390px로 연 htmlfy 예시 보고서(가상 앱)', 'htmlfy 보고서, 390px', 'phone')}
-  ${fig('dcfy-mobile.webp', 390, 844, '휴대폰 폭 390px로 연 dcfy 예시 결정 문서(가상 앱)', 'dcfy 결정 문서, 390px', 'phone')}
+  ${fig('htmlfy-mobile.webp', 640, 1400, '휴대폰 폭 390px로 연 htmlfy 예시 보고서(가상 앱)', 'htmlfy 보고서, 390px', 'phone')}
+  ${fig('dcfy-mobile.webp', 640, 1400, '휴대폰 폭 390px로 연 dcfy 예시 결정 문서(가상 앱)', 'dcfy 결정 문서, 390px', 'phone')}
 </div>
 <ul class="points">
   <li>1280px·390px 두 폭에서 가로 넘침, 콘솔 오류, 외부 요청, 깨진 이미지가 모두 0이어야 끝납니다.</li>
@@ -76,7 +76,7 @@ ${flow}
         lead: '저장소를 받아 install.sh를 한 번 실행하면 스킬 폴더에 링크가 걸리고 점검(doctor)까지 끝납니다.',
         html: `
 <h2 id="quick">빠른 시작</h2>
-${fig('install-steps.svg', 640, 460, '설치 4단계: git clone, install.sh, playwright-core 설치(선택), doctor 점검')}
+${fig('install-steps.svg', 640, 482, '설치 4단계: git clone, install.sh, playwright-core 설치(선택), doctor 점검')}
 <pre><code>git clone https://github.com/yeonpm/agent-skills.git ~/agent-skills
 ~/agent-skills/install.sh                      # 미리 보기: --dry-run
 
@@ -86,7 +86,7 @@ mkdir -p ~/.cache/agent-skills &amp;&amp; (cd ~/.cache/agent-skills &amp;&amp; n
 node ~/.claude/skills/htmlfy/scripts/doctor.cjs    # 의존·설정 점검</code></pre>
 
 <h2 id="preview">설치 미리 보기</h2>
-${fig('install-term.webp', 1480, 625, 'install.sh --dry-run 실행 결과: 다섯 스킬을 ~/.claude/skills에 링크하는 미리 보기', '<code>--dry-run</code> 실행 결과. 경로는 ~로 줄여 표시')}
+${pic('install-term-m.webp', 716, 1062, 'install-term.webp', 1408, 685, 'install.sh --dry-run 실행 결과: 다섯 스킬을 ~/.claude/skills에 링크하는 미리 보기', '<code>--dry-run</code> 실행 결과. 경로는 ~로 줄여 표시')}
 <ul class="points">
   <li>이미 이 저장소를 가리키는 링크는 그대로 둡니다. 여러 번 실행해도 같은 결과입니다.</li>
   <li>링크가 아닌 실제 폴더는 <code>&lt;대상&gt;-install-backup/&lt;시각&gt;/</code>으로 옮긴 뒤 링크합니다.</li>
@@ -117,7 +117,7 @@ ${fig('install-term.webp', 1480, 625, 'install.sh --dry-run 실행 결과: 다�
         lead: '설정은 없어도 됩니다. 필요할 때만 설정 파일이나 환경 변수로 연동을 켭니다.',
         html: `
 <h2 id="priority">우선순위</h2>
-${fig('config-priority.svg', 640, 334, '설정 우선순위: 환경 변수, 설정 파일, 기본값 순서로 먼저 쓰인다')}
+${fig('config-priority.svg', 640, 352, '설정 우선순위: 환경 변수, 설정 파일, 기본값 순서로 먼저 쓰인다')}
 <ul class="points">
   <li>설정 파일 위치: <code>$AGENT_SKILLS_CONFIG</code> 또는 <code>~/.config/agent-skills/config.json</code>.</li>
   <li>환경 변수를 빈 문자열로 주면 그 값을 끕니다(예: <code>AGENT_SKILLS_HUB_URL=</code>).</li>
@@ -125,7 +125,7 @@ ${fig('config-priority.svg', 640, 334, '설정 우선순위: 환경 변수, 설�
 </ul>
 
 <h2 id="show">해석 결과 보기</h2>
-${fig('config-term.webp', 1480, 740, '설정 파일 없이 config.cjs를 실행한 결과: 대부분 기본값이고 결정 문서 위치만 현재 저장소에서 계산된다', '설정 없이 실행한 결과. 오른쪽 주석이 값의 출처')}
+${pic('config-term-m.webp', 716, 982, 'config-term.webp', 1408, 810, '설정 파일 없이 config.cjs를 실행한 결과: 대부분 기본값이고 결정 문서 위치만 현재 저장소에서 계산된다', '설정 없이 실행한 결과. 오른쪽 주석이 값의 출처')}
 <pre><code>node ~/.claude/skills/htmlfy/scripts/config.cjs              # 전체
 node ~/.claude/skills/htmlfy/scripts/config.cjs --get hubUrl # 값 하나</code></pre>
 
@@ -150,7 +150,7 @@ node ~/.claude/skills/htmlfy/scripts/config.cjs --get hubUrl # 값 하나</code>
         lead: '조사 정리, 스펙, 전후 비교, 보고서를 파일 하나로 열리는 HTML 문서로 만들어 저장·검증하고 띄웁니다.',
         html: `
 <h2 id="result">만들어지는 문서</h2>
-${pic('htmlfy-mobile.webp', 390, 844, 'htmlfy-report.webp', 1400, 1260, 'htmlfy 예시 보고서: 핵심 요약 아래 메모 검색 개선 전후 화면과 검색 흐름 도식이 있다(가상 앱)', '예시 보고서 위쪽. 핵심 요약 → 전후 화면 → 흐름 도식(가상 앱)')}
+${pic('htmlfy-mobile.webp', 640, 1400, 'htmlfy-report.webp', 1408, 2200, 'htmlfy 예시 보고서: 핵심 요약 아래 메모 검색 개선 전후 화면이 있다(가상 앱)', '예시 보고서 위쪽. 핵심 요약 → 전후 화면(가상 앱)')}
 <ul class="points">
   <li>맨 위 핵심 요약, 아래 상세 내용. 핵심 요약만 읽어도 결론을 압니다.</li>
   <li>근거에는 파일 경로·URL·조사일을 적고, 확인 못 한 것은 '미확인'으로 표시합니다.</li>
@@ -174,14 +174,14 @@ ${pic('htmlfy-mobile.webp', 390, 844, 'htmlfy-report.webp', 1400, 1260, 'htmlfy 
         lead: '에이전트가 물어 온 결정을 문서 한 장에 모읍니다. 고른 답은 프롬프트로 정리되고, 복사해 대화에 붙여 넣으면 한 번에 전달됩니다.',
         html: `
 <h2 id="pick">고르기</h2>
-${pic('dcfy-mobile.webp', 390, 844, 'dcfy-select.webp', 1456, 1460, 'dcfy 결정 카드: 배경·막는 것, 적용 순서 표와 흐름 그림, 추천 표시가 붙은 선택지, 직접 입력·보류·메모 칸(가상 앱)', '결정 카드 하나. 추천안을 고른 상태(가상 앱)')}
+${pic('dcfy-mobile.webp', 640, 1400, 'dcfy-select.webp', 1280, 2220, 'dcfy 결정 카드: 배경·막는 것, 적용 순서 표와 흐름 그림, 추천 표시가 붙은 선택지, 직접 입력·보류·메모 칸(가상 앱)', '결정 카드 하나. 추천안을 고른 상태(가상 앱)')}
 <ul class="points">
   <li>항목마다 배경, 막고 있는 작업, 선택지(장점·단점·고려할 점)와 추천안이 있습니다.</li>
   <li>'직접 입력'·'보류'·메모 칸이 자동으로 붙습니다.</li>
 </ul>
 
 <h2 id="copy">복사해서 붙여 넣기</h2>
-${fig('dcfy-copy.webp', 1520, 460, 'dcfy 하단 프롬프트 패널: 응답 1건과 미결 3건이 정리된 프롬프트, 복사 버튼, 복사 완료 알림', "고를 때마다 하단 프롬프트가 다시 쓰이고, '복사'로 가져갑니다")}
+${pic('dcfy-copy-m.webp', 716, 542, 'dcfy-copy.webp', 1408, 379, 'dcfy 하단 프롬프트 패널: 응답 1건과 미결 3건이 정리된 프롬프트, 복사 버튼, 복사 완료 알림', "고를 때마다 하단 프롬프트가 다시 쓰이고, '복사'로 가져갑니다")}
 <ul class="points">
   <li>고르기만 해서는 클립보드가 바뀌지 않습니다. '복사' 버튼을 눌러야 복사됩니다.</li>
   <li>고르지 않은 항목은 '미결'로 한 줄에 모입니다.</li>
@@ -200,7 +200,7 @@ ${fig('dcfy-copy.webp', 1520, 460, 'dcfy 하단 프롬프트 패널: 응답 1건
         lead: '요청한 개수 그대로(기본 30개) 서로 다른 방향의 시안을 만들어 나란히 놓고 고르게 합니다.',
         html: `
 <h2 id="pick">비교해 고르기</h2>
-${pic('lookfy-card.webp', 600, 1894, 'lookfy-select.webp', 1200, 1231, 'lookfy 시안 카드 세 장: 메모 앱 새 메모 버튼의 세 가지 방향. 01과 03이 함께 선택되고 두 카드에 의견이 적힌 상태(가상 앱)', "기본은 여러 시안을 함께 고르는 다중선택(가상 앱)")}
+${pic('lookfy-card.webp', 716, 2232, 'lookfy-select.webp', 1256, 2194, 'lookfy 시안 카드 01과 03: 메모 앱 새 메모 버튼의 두 방향. 두 카드가 함께 선택되고 각각 의견이 적힌 상태(가상 앱)', "기본은 여러 시안을 함께 고르는 다중선택(가상 앱)")}
 <ul class="points">
   <li>여러 시안을 함께 고를 수 있습니다(기본 다중선택). 하나만 고르게 하려면 <code>multi: false</code>.</li>
   <li>이름·방향·콘셉트가 겹치면 빌드가 실패합니다. 색만 바꾼 변형으로 개수를 채우지 않습니다.</li>
@@ -209,7 +209,7 @@ ${pic('lookfy-card.webp', 600, 1894, 'lookfy-select.webp', 1200, 1231, 'lookfy �
 </ul>
 
 <h2 id="copy">복사해서 붙여 넣기</h2>
-${fig('lookfy-copy.webp', 2120, 422, 'lookfy 하단 프롬프트 패널: 선택 01·03과 두 의견이 줄마다 정리된 프롬프트와 복사 버튼', '고른 시안마다 선택 줄이 하나씩 생깁니다')}
+${pic('lookfy-copy-m.webp', 716, 665, 'lookfy-copy.webp', 1408, 458, 'lookfy 하단 프롬프트 패널: 선택 01·03과 두 의견이 줄마다 정리된 프롬프트와 복사 버튼', '고른 시안마다 선택 줄이 하나씩 생깁니다')}
 <ul class="points">
   <li>붙여 넣으면 다음 라운드나 구현으로 이어집니다.</li>
   <li>번호는 한번 정하면 바꾸지 않습니다. 2차는 이어 번호(31~)를 씁니다.</li>
@@ -227,14 +227,14 @@ ${fig('lookfy-copy.webp', 2120, 422, 'lookfy 하단 프롬프트 패널: 선택 
         lead: '등록 프로젝트(없으면 현재 저장소)의 최근 하루 작업, 다음 행동, 결정할 것을 근거와 함께 브리핑합니다.',
         html: `
 <h2 id="window">범위</h2>
-${fig('brief-window.svg', 640, 180, 'brief 조회 범위: 어제 00:00 KST부터 지금까지')}
+${fig('brief-window.svg', 640, 212, 'brief 조회 범위: 어제 00:00 KST부터 지금까지')}
 <ul class="points">
   <li>사용자가 정한 기간·시간대·프로젝트가 우선합니다.</li>
   <li>등록부가 있으면 등록 프로젝트를, 없으면 현재 git 저장소만 봅니다.</li>
 </ul>
 
 <h2 id="output">결과</h2>
-${fig('brief-dashboard.webp', 1480, 817, 'brief 결과 예시: 핵심 요약 네 줄과 프로젝트·작업·상태·근거·담당·다음 행동 표(가상 데이터)', '결과 형식 예시(가상 데이터)')}
+${pic('brief-dashboard-m.webp', 716, 1437, 'brief-dashboard.webp', 1408, 1023, 'brief 결과 예시: 핵심 요약 네 줄과 프로젝트·작업·상태·근거·담당·다음 행동 표(가상 데이터)', '결과 형식 예시(가상 데이터)')}
 <ul class="points">
   <li>'핵심 요약'과 '상세 내용' 두 섹션. 사용자 결정과 추천 우선순위가 맨 위에 옵니다.</li>
   <li>프로젝트마다 확인 시각과 범위를 적고, 추정·오래됨·조회 불가를 구분합니다.</li>
@@ -252,8 +252,8 @@ ${fig('brief-dashboard.webp', 1480, 817, 'brief 결과 예시: 핵심 요약 네
         lead: '사용자가 측정을 요청한 작업에 한해, 로컬 실행 로그에서 실제 토큰과 경과 시간을 집계합니다.',
         html: `
 <h2 id="result">결과</h2>
-${fig('token-breakdown.svg', 640, 250, '토큰 구성 예시: 총 100,280 중 캐시 읽기 83,300, 캐시 쓰기 7,300, 캐시 미사용 3,400, 출력 6,280')}
-${fig('token-term.webp', 1480, 740, 'report.py 실행 결과: 작업 ID, 경과 720초, 토큰 항목별 합계, 본 세션과 서브에이전트 합계, 중복 1건 제외', '가상 세션 로그로 실제 실행한 결과(일부)')}
+${fig('token-breakdown.svg', 640, 302, '토큰 구성 예시: 총 100,280 중 캐시 읽기 83,300, 캐시 쓰기 7,300, 캐시 미사용 3,400, 출력 6,280')}
+${pic('token-term-m.webp', 716, 942, 'token-term.webp', 1408, 810, 'report.py 실행 결과: 작업 ID, 경과 720초, 토큰 항목별 합계, 본 세션과 서브에이전트 합계, 중복 1건 제외', '가상 세션 로그로 실제 실행한 결과(일부)')}
 <ul class="points">
   <li>입력·캐시 읽기·캐시 쓰기·출력·추론 출력·총 토큰과 경과 시간을 냅니다.</li>
   <li>본 세션과 서브에이전트를 나눠 셉니다.</li>
@@ -283,7 +283,7 @@ ${fig('token-term.webp', 1480, 740, 'report.py 실행 결과: 작업 ID, 경과 
         lead: '대화창에 한 줄로 부탁하면 스킬이 문서를 만들고, 고른 결과는 프롬프트로 돌아옵니다.',
         html: `
 <h2 id="loop">한 바퀴</h2>
-${fig('use-loop.svg', 640, 330, '사용 흐름: 대화에서 부탁, 스킬이 문서 생성, 문서에서 읽고 고르기, 프롬프트 복사 후 다시 대화')}
+${fig('use-loop.svg', 640, 336, '사용 흐름: 대화에서 부탁, 스킬이 문서 생성, 문서에서 읽고 고르기, 프롬프트 복사 후 다시 대화')}
 
 <h2 id="report">조사 결과를 문서로 받기</h2>
 <pre><code>LiveKit 정리해서 html로 보여줘 /htmlfy</code></pre>

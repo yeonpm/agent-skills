@@ -48,7 +48,7 @@
       '<header class="page-head"><p class="eyebrow">' + groupOf[id] + '</p><h1>' + p.title + '</h1><p class="lead">' + p.lead + '</p></header>' +
       '<div class="body">' + p.html + '</div>';
 
-    // h2마다 섹션으로 묶는다(테마가 카드·구획으로 꾸밀 수 있게)
+    // h2마다 <section class="sec">으로 묶는다(base.css가 첫 구획 제목 여백을 맞추는 데 쓴다)
     var body = $('.body', article);
     var nodes = Array.prototype.slice.call(body.childNodes);
     var sec = null;

@@ -99,11 +99,10 @@ ol.flow span + span::before { content: "→ "; color: var(--sub); }
 
 figure.fig { margin: 0 0 22px; }
 figure.fig img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
-figure.fig.phone img { width: 260px; max-width: 100%; }
+figure.fig.phone img { width: 100%; }
 figure.fig figcaption { margin-top: 6px; font-size: 13px; color: var(--sub); }
-.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: start; margin: 0 0 22px; }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; align-items: start; margin: 0 0 22px; }
 .figs figure.fig { margin: 0; }
-.figs figure.fig.phone img { width: 100%; max-width: 300px; }
 ul.points { padding-left: 20px; }
 ul.points li + li { margin-top: 4px; }
 
@@ -119,4 +118,3 @@ ul.points li + li { margin-top: 4px; }
   .menu-btn { display: none; }
   .side { display: block; }
 }
-@media (max-width: 600px) { figure.fig.pic img { max-width: 300px; } }
