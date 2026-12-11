@@ -1,6 +1,6 @@
 /*
  * agent-skills 문서 사이트 공통 스타일(구조·본문 요소·휴대폰 동작).
- * 색·글꼴·데스크톱 배치는 themes/NN.css가 정한다. 그림자는 쓰지 않는다.
+ * 색·글꼴·데스크톱 배치는 css/theme.css가 정한다. 그림자는 쓰지 않는다.
  */
 :root {
   --bg: #ffffff; --fg: #1d232b; --sub: #5b6573; --line: #dde2e8; --acc: #2f5fd0; --acc-fg: #ffffff;
@@ -97,9 +97,15 @@ ol.flow a { min-width: 72px; text-decoration: none; font-family: var(--font-mono
 ol.flow span { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; }
 ol.flow span + span::before { content: "→ "; color: var(--sub); }
 
-figure.shot { margin: 0 0 18px; }
-figure.shot img { display: block; width: 240px; border: 1px solid var(--line); border-radius: var(--radius); }
-figure.shot figcaption { margin-top: 6px; font-size: 13px; color: var(--sub); }
+figure.fig { margin: 0 0 22px; }
+figure.fig img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+figure.fig.phone img { width: 260px; max-width: 100%; }
+figure.fig figcaption { margin-top: 6px; font-size: 13px; color: var(--sub); }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: start; margin: 0 0 22px; }
+.figs figure.fig { margin: 0; }
+.figs figure.fig.phone img { width: 100%; max-width: 300px; }
+ul.points { padding-left: 20px; }
+ul.points li + li { margin-top: 4px; }
 
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: var(--maxw); margin-top: 36px; }
 .pager a { display: block; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; color: var(--fg); }
@@ -113,3 +119,4 @@ figure.shot figcaption { margin-top: 6px; font-size: 13px; color: var(--sub); }
   .menu-btn { display: none; }
   .side { display: block; }
 }
+@media (max-width: 600px) { figure.fig.pic img { max-width: 300px; } }

@@ -1,4 +1,4 @@
-/* 01 기본 3단 문서: 왼쪽 목차 · 본문 · 오른쪽 '이 페이지'. 산세리프, 파란 강조 */
+/* 테마(사용자 선택 2026-12-11 "01 기본 3단 문서"): 왼쪽 목차 · 본문 · 오른쪽 '이 페이지'. 산세리프, 파란 강조 */
 :root { --bg:#ffffff; --fg:#1c2430; --sub:#5d6876; --line:#e3e7ec; --acc:#2f5fd0; --code-bg:#f4f6f9; --side-bg:#f8f9fb; --top-bg:#ffffff; --maxw:740px; }
 .nav-link[aria-current="page"] { background:#e8eefc; }
 ul.skill-list a:hover, .pager a:hover { border-color:var(--acc); }
